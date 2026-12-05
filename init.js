@@ -533,7 +533,8 @@ export function init() {
 
     /* 🔹 Feedback systém */
     initFeedbackSystem();
-    renderPublishedFeedback();
+    /* SKRYTÉ 2026-12-04 spolu s kartou nástenky (viď index.html).
+    renderPublishedFeedback(); */
   });
 }
 
@@ -1350,8 +1351,13 @@ function renderAdminPanel(role, db, ref, get, update, onValue, remove) {
           </div>
           <div id="adminMsg" class="small" style="margin-top:6px;color:var(--muted)"></div>
         </div>
+        <!-- 2026-12-04: zoznam hráčov zrušený. Po uzavretí čítania databázy
+             sa vetva users nedá vypísať (číta sa len users/$nick) a index
+             prezývok by vrátil presne to, čo sme zamkli. Namiesto zoznamu
+             je počítadlo – koľko prezývok vzniklo. Rolu garanta prepína
+             tlačidlo „Nastaviť garanta" vyššie, podľa zadanej prezývky. -->
         <button class="btn" id="listUsersBtn" style="width:100%;margin-bottom:6px">
-          👥 Zobraziť hráčov
+          👥 Počet prezývok
         </button>
         <div id="usersList" style="display:none;max-height:200px;overflow-y:auto;margin-bottom:8px"></div>
         <button class="btn" id="listFeedbackBtn" style="width:100%;margin-bottom:6px">
@@ -1574,7 +1580,9 @@ function renderAdminPanel(role, db, ref, get, update, onValue, remove) {
       await loadAdminFeedback(listEl);
     };
 
-    // Zoznam hráčov
+    // Počet prezývok – jedno číslo zo stats/pocetPrezyvok. Zoznam hráčov
+    // sa po uzavretí čítania databázy načítať nedá a ani nemá: vetva users
+    // je čitateľná len po jednej prezývke.
     panel.querySelector('#listUsersBtn').onclick = async () => {
       const listEl = panel.querySelector('#usersList');
       const isHidden = listEl.style.display === 'none';
@@ -1583,32 +1591,12 @@ function renderAdminPanel(role, db, ref, get, update, onValue, remove) {
       listEl.innerHTML = '<div class="small muted">Načítavam...</div>';
       listEl.style.display = 'block';
 
-      const snap = await get(ref(db, 'users'));
-      const users = snap.val() || {};
-
-      listEl.innerHTML = Object.entries(users).map(([n, u]) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;
-          padding:6px 8px;border-bottom:1px solid var(--card-border);font-size:13px">
-          <div>
-            <strong>${n}</strong>
-            <span class="small muted" style="margin-left:6px">${(u.role || 'student') === 'student' ? 'účastník' : u.role}</span>
-          </div>
-          <div style="display:flex;gap:4px">
-            <button class="btn" style="font-size:11px;padding:3px 8px"
-              onclick="(async()=>{
-                const {ref,update}=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
-                await update(ref(window.db,'users/${n}'),{role:'garant'});
-                this.closest('div').querySelector('span').textContent='garant';
-              })()">🔏 Garant</button>
-            <button class="btn" style="font-size:11px;padding:3px 8px"
-              onclick="(async()=>{
-                const {ref,update}=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js');
-                await update(ref(window.db,'users/${n}'),{role:'student'});
-                this.closest('div').querySelector('span').textContent='účastník';
-              })()">👤 Účastník</button>
-          </div>
-        </div>
-      `).join('');
+      const snap = await get(ref(db, 'stats/pocetPrezyvok'));
+      const pocet = snap.exists() ? Number(snap.val()) || 0 : 0;
+      const tvar = pocet === 1 ? 'prezývka' : (pocet >= 2 && pocet <= 4 ? 'prezývky' : 'prezývok');
+      listEl.innerHTML = `
+        <div class="small" style="padding:6px 0"><strong>${pocet}</strong> ${tvar} celkom</div>
+        <div class="small muted">Počíta sa pri vzniku novej prezývky (od 4. 12. 2026). Prezývky spred toho dňa v čísle nie sú.</div>`;
     };
 
     // Vytvoriť promo kód
@@ -2081,7 +2069,7 @@ function renderVisitsBox(box, prehlad) {
       <div class="small"><strong>${dnes}</strong> dnes</div>
       <div class="small"><strong>${za7}</strong> za 7 dní</div>
       <div class="small"><strong>${za30}</strong> za 30 dní</div>
-      <div class="small muted">${pocetDni} dní v databáze</div>
+      <div class="small muted">${pocetDni} dní s aspoň jedným otvorením</div>
     </div>
     <canvas id="analyticsChart" width="300" height="100" style="width:100%;height:100px;margin-bottom:10px"></canvas>
     <table style="width:100%;font-size:11px;border-collapse:collapse">
@@ -3343,9 +3331,11 @@ function handleLogout(nick, hasPin) {
   window.location.reload();
 }
 
-/* Prepne obsah modalu na zadanie/zmenu PIN-u. NEPÝTA starý PIN – na
-   tomto zariadení je nick už v localStorage, čo je jediný dôkaz
-   identity, ktorý appka má (pozri hlavičku pinAuth.js). */
+/* Prepne obsah modalu na zadanie/zmenu PIN-u.
+   ⚠️ 2026-12-04: pri ZMENE sa starý PIN pýta. Odtlačok je po novom vo
+   vetve bez práva čítania a pravidlo prepustí prepis len so správnym
+   starým odtlačkom – bez neho zmena skončí zamietnutím zápisu.
+   Prvé nastavenie PIN-u starý PIN nepotrebuje. */
 function showPinEntryView(nick, hasPin) {
   const content = document.getElementById('loginModalContent');
   if (!content) return;
@@ -3353,6 +3343,8 @@ function showPinEntryView(nick, hasPin) {
   content.innerHTML = `
     <p class="small" style="margin-bottom:12px">${hasPin ? 'Nový PIN pre' : 'Nastav PIN pre'} nick <strong>${escapeHtml(nick)}</strong>:</p>
     ${PIN_WARNING_HTML}
+    ${hasPin ? `<input type="text" inputmode="numeric" pattern="[0-9]*" id="pinInputOld" placeholder="Starý PIN"
+      style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border,#ccc);margin-bottom:8px;font-size:16px;letter-spacing:2px;text-align:center" />` : ''}
     <input type="text" inputmode="numeric" pattern="[0-9]*" id="pinInput1" placeholder="PIN (4-6 číslic)"
       style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border,#ccc);margin-bottom:8px;font-size:16px;letter-spacing:2px;text-align:center" />
     <input type="text" inputmode="numeric" pattern="[0-9]*" id="pinInput2" placeholder="Zopakuj PIN"
@@ -3369,6 +3361,9 @@ function showPinEntryView(nick, hasPin) {
   document.getElementById('pinSaveBtn').onclick = async () => {
     const p1 = document.getElementById('pinInput1').value.trim();
     const p2 = document.getElementById('pinInput2').value.trim();
+    const oldEl = document.getElementById('pinInputOld');
+    const stary = oldEl ? oldEl.value.trim() : null;
+    if (hasPin && !isValidPin(stary)) { showErr('Zadaj starý PIN.'); return; }
     if (!isValidPin(p1)) { showErr('PIN musí mať 4 až 6 číslic.'); return; }
     if (p1 !== p2) { showErr('PIN-y sa nezhodujú.'); return; }
 
@@ -3376,7 +3371,7 @@ function showPinEntryView(nick, hasPin) {
     saveBtn.disabled = true;
     saveBtn.textContent = 'Ukladám...';
     try {
-      await setPin(nick, p1);
+      await setPin(nick, p1, stary);
       alert('PIN uložený. Zapamätaj/zapíš si ho – nedá sa obnoviť.');
       openLoginCodeModal();
     } catch (e) {

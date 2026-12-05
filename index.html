@@ -196,6 +196,11 @@
       </div>
     </div>
 
+    <!-- SKRYTÉ 2026-12-04 (vzorom Nočného výcucu): nástenka načítavala CELÚ
+         vetvu feedback a zverejnené príspevky filtrovala až v prehliadači,
+         takže aj NEZVEREJNENÉ príspevky boli verejne čitateľné. Filtrovanie
+         v prehliadači nie je ochrana a schvaľovanie tým strácalo zmysel.
+         Odkryje sa, až keď budú zverejnené príspevky vo vlastnej vetve.
     <div class="card section-card highlight-noticeboard" id="noticeboardCard">
       <h3 style="margin:0">📋 Nástenka komunity</h3>
       <div class="small muted" style="margin-bottom:10px">Zverejnené príspevky a odpovede</div>
@@ -203,6 +208,7 @@
         <div class="small muted">Načítavam...</div>
       </div>
     </div>
+    -->
 
     <div class="card section-card highlight-feedback" id="feedbackCard">
       <h3 style="margin:0">💬 Tvoj názor</h3>
@@ -1542,16 +1548,10 @@ console.log('✅ Reports system inline načítaný');
 <script type="module" src="init.js"></script>
 
 <!-- PIN + prenos účtu -->
-<script type="module">
-  import { transferAccount, loginWithPin } from "./core.js";
-  const transferBtn = document.getElementById("transferAccountBtn");
-  const loginPinBtn = document.getElementById("loginPinBtn");
-  if (transferBtn) transferBtn.onclick = () => transferAccount();
-  if (loginPinBtn) loginPinBtn.onclick = () => {
-    const pin = prompt("Zadaj PIN:");
-    if (pin) loginWithPin(pin);
-  };
-</script>
+<!-- 2026-12-04: zmazaný skript k demo funkciám loginWithPin/transferAccount.
+     Porovnávali PIN s kľúčom v prehliadači a vypisovali „Prihlásenie úspešné",
+     so skutočným PIN systémom (scripts/pinAuth.js) nemali nič spoločné a
+     tlačidlá #loginPinBtn ani #transferAccountBtn v stránke neexistujú. -->
 
 <!-- Spodná navigácia (len mobil) -->
 <nav class="bottom-nav" aria-label="Rýchla navigácia">

@@ -27,7 +27,7 @@
    veľkosť (Math.abs) – preto ENERGY.* môžu ostať záporné.
 ============================================================ */
 
-import { ref, get, push }
+import { ref, get, push, update }
 from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 /* ============================================================
@@ -433,12 +433,35 @@ export async function getRole(nick) {
    TRANSAKČNÝ LOG – audit aj podklad pre budúcu monetizáciu.
    users/{nick}/transactions (push): { ts, type, amount, reason, balanceAfter }
 ============================================================ */
+/* Koľko posledných transakcií sa drží. História slúži na dohľadanie
+   chyby v ekonomike, nie na životopis hráča – dvadsať na to stačí a
+   záznam prestane byť časovou osou prítomnosti človeka v appke
+   (rozhodnuté 2026-10-24 spolu s uzavretím čítania databázy). */
+const TRANSACTIONS_MAX = 20;
+
 export async function logTransaction(nick, entry) {
   const db = window.db;
   if (!db || !nick) return;
   try {
     await push(ref(db, `users/${nick}/transactions`), { ts: Date.now(), ...entry });
+    await trimTransactions(db, nick);
   } catch (e) {
     console.warn('economyConfig: zápis transakcie zlyhal', e);
+  }
+}
+
+/* Kľúče z push() sú chronologické, takže najstaršie sú na začiatku
+   zoradeného zoznamu. Mazanie ide jedným viaccestným zápisom. */
+async function trimTransactions(db, nick) {
+  try {
+    const snap = await get(ref(db, `users/${nick}/transactions`));
+    if (!snap.exists()) return;
+    const keys = Object.keys(snap.val()).sort();
+    if (keys.length <= TRANSACTIONS_MAX) return;
+    const updates = {};
+    keys.slice(0, keys.length - TRANSACTIONS_MAX).forEach(k => { updates[k] = null; });
+    await update(ref(db, `users/${nick}/transactions`), updates);
+  } catch (e) {
+    console.warn('economyConfig: orezanie transakcií zlyhalo', e);
   }
 }

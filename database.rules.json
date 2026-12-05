@@ -1,54 +1,42 @@
 {
   "rules": {
     // ============================================================
-    // Manažérska akadémia – Firebase Realtime Database Security Rules (v2)
+    // Manažérska akadémia – Firebase Realtime Database Rules (v3)
+    // Predošlá verzia je v database.rules.v2-zaloha.json.
     //
-    // Appka nemá Firebase Authentication (identita = prezývka v
-    // localStorage), preto Rules NEVEDIA rozlíšiť, KTO zapisuje –
-    // klient je vždy anonymný. V tomto stave sa dá chrániť len
-    // ŠTRUKTÚRA (kam a v akom tvare sa smie písať), nie identita.
+    // ČO MENÍ v3 oproti v2 (2026-12-05):
     //
-    // ČO PRIDÁVA v2 oproti v1 (".write": true na koreni):
-    // 1. ANTI-WIPE: žiadne .write na koreni ani na vrchole vetiev.
-    //    Zápis je povolený až od DRUHEJ úrovne ($branch/$child).
-    //    Dôsledok: set(/, null) aj set(/users, null) sú ZAMIETNUTÉ –
-    //    celú databázu ani celú vetvu už nejde zmazať jedným zápisom.
-    //    Bežné operácie appky (update/push/remove na users/$nick,
-    //    duels/$id, reports/$id, promoCodes/$code, multi-path update
-    //    faculties/$id/... atď.) fungujú bez zmeny – overené proti
-    //    kódu: appka nikde nezapisuje priamo na vrchol vetvy.
-    // 2. VALIDÁCIE TVAROV (len polia s overeným tvarom v kóde):
-    //    - users/$nick/paragrafy musí byť číslo (ekonomika píše len
-    //      čísla – scripts/economy.js econAward/econSpend),
-    //    - promoCodes/$code/amount: číslo; NOVÝ kód len 10–50 §
-    //      (rovnaký clamp ako admin UI, init.js promoCreateBtn);
-    //      existujúca hodnota sa smie prepísať nezmenená (redeem
-    //      transakcia prepisuje celý uzol),
-    //    - promoCodes/$code/active musí byť boolean.
+    // 1. ČÍTANIE UŽ NIE JE NA KORENI. v2 malo ".read": true na koreni,
+    //    takže celú databázu si jedným odkazom stiahol ktokoľvek.
+    //    Pravidlá sa dedia smerom NADOL a hlbšie ".read": false nevie
+    //    odobrať to, čo je povolené vyššie – jediná cesta je zobrať
+    //    čítanie z koreňa a povoliť ho menovite:
+    //      a) po jednom zázname (users/$nick, promoCodes/$code,
+    //         leaderboard/$nick, courtroom/$id) – prečíta ho len ten,
+    //         kto pozná kľúč; vypísať vetvu sa nedá,
+    //      b) celá vetva tam, kde ju appka naozaj číta naraz
+    //         (rebríček z duels, tímy, obsah) – pri každej je dôvod.
     //
-    // ČO OSTÁVA (zámerne, rovnaké ako v1):
-    // - users/$nick/role sa NEDÁ zmeniť z klienta (validate nižšie);
-    //   rolu mení výhradne majiteľka vo Firebase konzole / Admin SDK.
-    //   Admin panel tlačidlá "Garant/Student" preto zápis ticho
-    //   nespravia – známe a zámerné (viď v1 komentár v git histórii).
-    // - .read: true globálne – appka číta všetko bez auth; zamykanie
-    //   čítania by bez Auth rozbilo funkčnosť a nič by nechránilo
-    //   (dáta neobsahujú e-maily ani osobné údaje, identita = nick).
+    // 2. ODTLAČOK PIN-U JE MIMO ČÍTANIA (auth/$nick/pin). Solený
+    //    SHA-256 zo 4–6 číslic sa dá z odtlačku a soli uhádnuť hrubou
+    //    silou za zlomok sekundy, takže čitateľný odtlačok = čitateľný
+    //    PIN. Zhodu po novom overuje SERVER: klient zapíše pokus do
+    //    pinSkusky/$nick a pravidlo ho prepustí len pri zhode
+    //    s root.child('auth/$nick/pin'). Odtlačok neopustí server.
+    //    Soľ (users/$nick/pinSalt) ostáva čitateľná – soľ nie je
+    //    tajomstvo a klient ju potrebuje na výpočet odtlačku.
     //
-    // ⚠️ ZNÁME LIMITY (bez Firebase Auth sa NEDAJÚ vyriešiť tu):
-    // - ktokoľvek stále vie prepísať/zmazať JEDNOTLIVÉ záznamy
-    //   (cudzí users/$nick, duel, report...) – ochrana identity
-    //   vyžaduje Auth (anonymné prihlásenie + nárok na nick),
-    // - .validate sa NEVYHODNOCUJE pri mazaní – users/$nick/role sa
-    //   dá zmazať (nie však nastaviť na novú hodnotu),
-    // - proti skriptom mimo prehliadača pomôže až App Check.
+    // 3. ZÁPIS SA NEMENÍ (okrem vetiev nižšie). Bez prihlasovania sa
+    //    nedá overiť, kto je majiteľ prezývky, takže zápis do cudzieho
+    //    záznamu pravidlá nezastavia. Rieši to až Firebase Anonymous
+    //    Authentication – samostatná úloha po spustení.
     //
-    // KASKÁDOVÁ POZNÁMKA (z v1, stále platí): .write sa dedí NADOL
-    // a hlbšie ".write": false nevie zrušiť povolenie z vyššej
-    // úrovne. Zámky preto robíme cez .validate (nekaskádujú) a cez
-    // NEUDELENIE .write na vrchných úrovniach (anti-wipe vyššie).
+    // ČO OSTÁVA z v2: anti-wipe (žiadny zápis na koreň ani na vrchol
+    // vetvy, len od druhej úrovne), rolu z klienta zmeniť nejde,
+    // validácie tvarov pri paragrafoch a promo kódoch.
     // ============================================================
-    ".read": true,
+
+    ".read": false,
 
     // Anti-wipe: zápis až od druhej úrovne, pre všetky vetvy
     // (aj budúce – wildcard pokryje nové vetvy bez úpravy Rules).
@@ -58,10 +46,13 @@
       }
     },
 
-    // Menované vetvy NEspadajú pod $branch wildcard – potrebujú
-    // vlastné (rovnaké) povolenie druhej úrovne + svoje validácie.
+    // ── ČÍTANIE PO JEDNOM ZÁZNAME ───────────────────────────────
+
+    // Progres, kredity, energia, posledných 20 transakcií, pinSalt
+    // a maPin. Zoznam hráčov sa z klienta vypísať nedá.
     "users": {
       "$nick": {
+        ".read": true,
         ".write": true,
         "role": {
           ".validate": "newData.val() === data.val()"
@@ -72,8 +63,11 @@
       }
     },
 
+    // Kód si prečíta len ten, kto ho dostal (uplatnenie číta
+    // promoCodes/{KOD}); zoznam kódov verejný nie je.
     "promoCodes": {
       "$code": {
+        ".read": true,
         ".write": true,
         "amount": {
           ".validate": "newData.isNumber() && (data.exists() || (newData.val() >= 10 && newData.val() <= 50))"
@@ -82,6 +76,119 @@
           ".validate": "newData.isBoolean()"
         }
       }
-    }
+    },
+
+    "leaderboard": {
+      "$nick": { ".read": true }
+    },
+
+    "courtroom": {
+      "$id": { ".read": true }
+    },
+
+    // ── PIN ─────────────────────────────────────────────────────
+
+    // Odtlačok PIN-u. ŽIADNE čítanie. Prvé nastavenie prejde (uzol
+    // ešte neexistuje); prepis len s dôkazom starého odtlačku v poli
+    // "stary", ktorý pravidlo porovná s uloženým.
+    "auth": {
+      "$nick": {
+        ".read": false,
+        ".write": "!data.exists() || newData.child('stary').val() === data.child('pin').val()",
+        "pin": {
+          ".validate": "newData.isString() && newData.val().length === 64"
+        },
+        "stary": {
+          ".validate": "newData.isString() && newData.val().length === 64"
+        },
+        "$ine": {
+          ".validate": false
+        }
+      }
+    },
+
+    // Overenie PIN-u bez čítania: zápis prejde LEN pri zhode
+    // s uloženým odtlačkom; mazanie je povolené vždy (klient si po
+    // sebe upratuje). Čítať sa nedá.
+    "pinSkusky": {
+      "$nick": {
+        ".read": false,
+        ".write": "!newData.exists() || newData.val() === root.child('auth').child($nick).child('pin').val()"
+      }
+    },
+
+    // ── ČÍTANIE CELEJ VETVY ─────────────────────────────────────
+
+    // Rebríček súbojov sa počíta v prehliadači z CELEJ vetvy duels
+    // (scripts/leaderboard.js onValue), rovnako register výziev,
+    // ohlásenie vlastných výsledkov a týždenné vyhodnotenie.
+    // ⚠️ Verejne viditeľné teda ostávajú prezývky oboch hráčov aj
+    // zvolené odpovede. Zúženie na duels/$id si vyžaduje samostatný
+    // register – vedené ako samostatná úloha a patrí do Zásad.
+    "duels": { ".read": true },
+
+    // Tímy: TOP 3 a kontrola, či názov tímu už existuje.
+    "senaty": { ".read": true },
+    "senatSpory": { ".read": true },
+
+    // Súhrny a výhercovia – verejné zámerne.
+    "faculties": { ".read": true },
+    "facultyStats": { ".read": true },
+    "facultyRewards": { ".read": true },
+    "senatRewards": { ".read": true },
+    "rewards": { ".read": true },
+
+    // Obsah a konfigurácia – nie sú to údaje o ľuďoch.
+    "config": { ".read": true },
+    "contentOverrides": { ".read": true },
+    "biflovackaOverrides": { ".read": true },
+    "biflovackaVideos": { ".read": true },
+
+    // Hlásenia chýb v obsahu. Appka ich číta naraz – reports.js si
+    // pri štarte stavia zoznam pečatí schválených hlásení.
+    "reports": { ".read": true },
+
+    // ⚠️ Nástenka komunity je od 2026-12-05 SKRYTÁ práve preto, že
+    // načítavala celú vetvu a nezverejnené príspevky filtrovala až
+    // v prehliadači. Čítanie tu preto NIE JE povolené; formulár „Tvoj
+    // názor" píše ďalej. Admin prehľad príspevkov je tým tiež mimo
+    // prevádzky, kým nevznikne samostatná vetva pre zverejnené.
+    "feedback": {
+      "$id": { ".write": true }
+    },
+
+    // ── POČÍTANIE OTVORENÍ A POČET PREZÝVOK ─────────────────────
+
+    // Transakcia v prehliadači musí prečítať číslo, ktoré zvyšuje,
+    // preto je čítanie na samotnom čísle. Vypísať vetvu a dostať tak
+    // históriu dní nemôže nikto; admin prehľad číta 30 dní po kľúči.
+    "analyticsDaily": {
+      "$den": {
+        "visits": {
+          ".read": true,
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+
+    // Počet vzniknutých prezývok – jedno číslo, nahradilo zoznam hráčov.
+    "stats": {
+      ".read": true,
+      "$kluc": {
+        ".write": true,
+        ".validate": "newData.isNumber()"
+      }
+    },
+
+    // ── ZRUŠENÉ VETVY ───────────────────────────────────────────
+    // analytics/{prezývka} (kedy bol kto v appke) je zmazaná 2026-10-18.
+    // Menovitý uzol má prednosť pred $branch vyššie, takže sem sa už
+    // nedá nič zapísať – vetva nemôže znova vzniknúť.
+    "analytics": { ".read": false, ".write": false },
+
+    // Moduly assignments.js a groups.js nie sú v appke zapojené.
+    "assignments": { ".read": false, ".write": false },
+    "groups": { ".read": false, ".write": false }
   }
 }

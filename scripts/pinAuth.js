@@ -5,8 +5,20 @@
    PIN logika pre prenos účtu medzi zariadeniami (Fáza 1, 2026-07-19).
    Appka nemá skutočné prihlasovanie (žiadny Firebase Auth) – identita
    je nick v localStorage. PIN chráni PRIVLASTNENIE nicku pri prenose na
-   iné zariadenie, NIE surový prístup k databáze (database.rules.json
-   ostáva zámerne otvorené – iná téma, appka nemá citlivé dáta).
+   iné zariadenie, NIE surový prístup k databáze.
+
+   ⚠️ PREPRACOVANÉ 2026-12-04. Odtlačok PIN-u bol v users/{nick}/pin, teda
+   vo vetve, ktorú si kedysi mohol prečítať ktokoľvek. Solený SHA-256 zo
+   4–6 číslic sa dá zo známeho odtlačku a soli uhádnuť hrubou silou za
+   zlomok sekundy – čitateľný odtlačok je prakticky čitateľný PIN.
+   Po novom:
+     auth/{nick}/pin   – odtlačok, vetva BEZ práva čítania (pravidlá)
+     users/{nick}/pinSalt – soľ, naďalej čitateľná (soľ nie je tajomstvo)
+     users/{nick}/maPin   – len true/false pre rozhranie
+   Zhodu overuje SERVER v pravidlách: klient zapíše svoj pokus do
+   pinSkusky/{nick} a pravidlo zápis prepustí len vtedy, keď sa rovná
+   uloženému odtlačku (root.child(...)). Odtlačok teda neopustí server
+   ani raz a uhádnutie stojí jedno sieťové volanie na pokus.
 
    ⚠️ Nesolený SHA-256 krátkeho číselného PIN-u (4-6 číslic, max ~1M
    kombinácií) by bol proti niekomu s prístupom k DB triviálne
@@ -20,14 +32,17 @@
    úroveň pre appku bez citlivých dát, nie kryptograficky nedobytná.
 
    ⚠️ PIN sa NEDÁ OBNOVIŤ – appka nemá e-mail ani inú kontaktnú cestu.
-   Jediná "záchrana" pri zabudnutí je zmena PIN-u na PÔVODNOM zariadení
-   (nick už je v localStorage = dôkaz identity) – setPin() nižšie preto
-   zámerne NEOVERUJE starý PIN, o to sa musí postarať volajúci (UI smie
-   ponúknuť zmenu PIN-u len v kontexte vlastného zariadenia, nikdy pri
-   cudzom prihlásení cez iný nick).
+   Zmena PIN-u po novom VYŽADUJE starý PIN: pravidlo pre auth/{nick}
+   prepustí prepis len so správnym starým odtlačkom v poli `stary`.
+   Prvé nastavenie (uzol ešte neexistuje) prejde bez neho.
+
+   ⚠️ ČO TOTO NERIEŠI: zápis do users/{nick} ostáva otvorený, lebo bez
+   prihlasovania sa nedá overiť, kto je majiteľ nicku. PIN teda chráni
+   privlastnenie nicku v rozhraní appky, nie dáta v databáze. Skutočné
+   riešenie je Firebase Anonymous Authentication – samostatná úloha.
 ============================================================ */
 
-import { ref, get, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { ref, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 function getDb() { return window.db || null; }
 
@@ -116,16 +131,69 @@ async function hashPin(pin, salt) {
 /* Nastaví/zmení PIN pre daný nick. Vygeneruje NOVÚ soľ pri každom
    volaní (aj pri zmene existujúceho PIN-u) – jednoduchšie než
    znovupoužívať starú soľ, a nemá to žiadnu nevýhodu. */
-export async function setPin(nick, pin) {
+export async function setPin(nick, pin, staryPin) {
   if (!isValidPin(pin)) throw new Error('PIN musí mať 4 až 6 číslic.');
   if (!isPinHashingAvailable()) throw new Error('Tento prehliadač nepodporuje bezpečné hashovanie PIN-u (crypto.subtle nie je dostupné – over, že appka beží cez HTTPS alebo localhost).');
   const db = getDb();
   if (!db || !nick) throw new Error('Chýba pripojenie k databáze alebo nick.');
 
+  /* Dôkaz starého PIN-u. Keď účet PIN ešte nemá, pravidlo ho nepýta;
+     keď má, bez správneho starého odtlačku zápis NEPREJDE – a práve to
+     je tá kontrola, ktorú predtým robil prehliadač sám so sebou. */
+  const { hasPin } = await getPinStatus(nick);
+  let staryHash = null;
+  if (hasPin) {
+    if (!isValidPin(staryPin)) throw new Error('Na zmenu PIN-u treba zadať starý PIN.');
+    const staraSol = await getSalt(nick);
+    staryHash = await hashPin(staryPin, staraSol || '');
+  }
+
   const salt = generateSalt();
   const hash = await hashPin(pin, salt);
-  await set(ref(db, `users/${nick}/pin`), hash);
+
+  /* Poradie je dôležité: najprv odtlačok (ten pravidlo overí), až potom
+     soľ. Keby sa soľ zapísala prvá a odtlačok neprešiel, starý PIN by
+     prestal sedieť a účet by sa zamkol. */
+  try {
+    await update(ref(db, `auth/${nick}`), { pin: hash, stary: staryHash });
+  } catch (e) {
+    if (isPermissionDenied(e)) throw new Error('Starý PIN nesedí.');
+    throw e;
+  }
   await set(ref(db, `users/${nick}/pinSalt`), salt);
+  await set(ref(db, `users/${nick}/maPin`), true);
+  /* Pozostatok po starom umiestnení – odtlačok v čitateľnej vetve. */
+  await set(ref(db, `users/${nick}/pin`), null).catch(() => {});
+}
+
+/* Soľ je verejná a klient ju potrebuje na výpočet odtlačku. */
+async function getSalt(nick) {
+  const db = getDb();
+  if (!db || !nick) return null;
+  const snap = await get(ref(db, `users/${nick}/pinSalt`));
+  return snap.exists() ? snap.val() : null;
+}
+
+function isPermissionDenied(e) {
+  const code = (e && (e.code || e.message) || '').toString().toUpperCase();
+  return code.includes('PERMISSION_DENIED') || code.includes('PERMISSION-DENIED');
+}
+
+/* Overenie PIN-u BEZ čítania odtlačku: pokus sa zapíše do pinSkusky/{nick}
+   a pravidlo ho prepustí len pri zhode s auth/{nick}/pin. Úspešný zápis =
+   správny PIN, zamietnutie = nesprávny. Zápis sa hneď maže (pravidlo
+   mazanie povoľuje), nech vetva nerastie. */
+async function overPinZapisom(nick, hash) {
+  const db = getDb();
+  const skusenost = ref(db, `pinSkusky/${nick}`);
+  try {
+    await set(skusenost, hash);
+  } catch (e) {
+    if (isPermissionDenied(e)) return { sedi: false };
+    throw e; // sieť a iné poruchy rieši volajúci (degradovaný režim)
+  }
+  remove(skusenost).catch(() => {});
+  return { sedi: true };
 }
 
 /* Pre UI (modal "Môj účet") aj pre claimNick() vo Fáze 2 – zisti, či
@@ -134,7 +202,9 @@ export async function getPinStatus(nick) {
   const db = getDb();
   if (!db || !nick) return { hasPin: false };
   try {
-    const snap = await get(ref(db, `users/${nick}/pin`));
+    /* users/{nick}/maPin je obyčajné true/false – odtlačok sa už
+       z klienta prečítať nedá (auth/{nick} nemá právo čítania). */
+    const snap = await get(ref(db, `users/${nick}/maPin`));
     return { hasPin: snap.exists() && !!snap.val() };
   } catch (e) {
     console.warn('⚠️ pinAuth: getPinStatus zlyhalo', e);
@@ -184,7 +254,7 @@ export async function claimNick(nick, pinAttempt) {
   }
 
   const data = snap.val() || {};
-  if (!data.pin) {
+  if (!data.maPin) {
     return { ok: true, isNew: false, hadPin: false };
   }
 
@@ -193,8 +263,16 @@ export async function claimNick(nick, pinAttempt) {
   }
 
   const attemptHash = await hashPin(pinAttempt, data.pinSalt || '');
-  if (attemptHash === data.pin) {
-    return { ok: true, isNew: false, hadPin: true };
+  try {
+    const { sedi } = await overPinZapisom(nick, attemptHash);
+    return sedi
+      ? { ok: true, isNew: false, hadPin: true }
+      : { ok: false, reason: 'pin-mismatch' };
+  } catch (e) {
+    /* Nie zamietnutie, ale porucha (sieť) – rovnaké degradované
+       správanie ako pri zlyhanom get() vyššie: radšej prepustiť, než
+       niekoho uzamknúť kvôli sieti. */
+    console.warn('⚠️ pinAuth: overenie PIN-u zlyhalo technicky, prepúšťam (degradované)', e);
+    return { ok: true, isNew: false, hadPin: true, degraded: true };
   }
-  return { ok: false, reason: 'pin-mismatch' };
 }

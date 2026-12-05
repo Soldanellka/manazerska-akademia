@@ -472,6 +472,16 @@ if (saveNickBtn) {
 
          Fallback na pôvodné správanie, keby sa init.js nenačítal – radšej
          reload než nick uložený bez nadviazaného stavu. */
+      /* Počítadlo prezývok (2026-12-04): zoznam hráčov v admin paneli
+         zanikol spolu s čítaním celej vetvy users, ostalo z neho jedno
+         číslo. Zvyšuje sa LEN pri vzniku novej prezývky a o hráčovi
+         neukladá nič. Na pozadí, nič neblokuje. */
+      if (result.isNew) {
+        import('./scripts/visits.js')
+          .then(({ pripocitajPrezyvku }) => pripocitajPrezyvku())
+          .catch(e => console.warn('⚠️ stats: import zlyhal', e));
+      }
+
       if (typeof window.claimNickInline === 'function') {
         await window.claimNickInline(nick);
       } else {
