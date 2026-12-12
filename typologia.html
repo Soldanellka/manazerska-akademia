@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kompas – Manažérska akadémia</title>
+
+<!-- ==============================================================
+     KOMPAS – samostatná stránka (F1, prenos zo Synced 2026-12-12)
+     --------------------------------------------------------------
+     Zdroj: typologia.html v repe synced-dating-app. Logika škálovania
+     a kútov je prebratá 1:1, aby výsledok sedel s pôvodným modelom;
+     obsah aj farby sú naše.
+
+     ČO SA OPROTI SYNCED ZMENILO:
+     - fialová súmraková paleta preč, stránka beží na tokenoch
+       akadémie a má svetlú aj tmavú tému (styles.css)
+     - výsledok ostáva v prehliadači NATRVALO; 30-minútová platnosť
+       je zrušená a nahradená tlačidlom „Zmazať môj výsledok".
+       Dôvod: údaj v prehliadači človeka nikam neodchádza a my ho
+       nespracúvame – ovládanie patrí jemu, nie časovaču
+     - pohlavie sa nikde nezisťuje, takže sa ani neurčuje podoba
+       archetypu: človek si pomenovanie vyberie sám z troch
+     - pri obrázkoch je označenie „Pripravila AI"
+
+     ⚠️ DO DATABÁZY NEJDE NIČ. Žiadny Firebase, žiadny fetch –
+     stránka vôbec nenačítava firebase.js. Všetko je v localStorage
+     pod kľúčmi typo_*.
+     ============================================================== -->
+
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Len to, čo je vlastné tejto stránke. Farby výhradne z tokenov
+   v styles.css – svetlá aj tmavá téma sa tým riešia samy. */
+
+.kompas-wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 56px; }
+
+.kompas-hlavicka { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.kompas-spat { font-size: 14px; color: var(--accent-text); text-decoration: none; font-weight: 600; }
+.kompas-spat:hover { text-decoration: underline; }
+
+.kompas-wrap h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.25; color: var(--text); }
+.kompas-lead { margin: 0 0 14px; font-size: 15px; color: var(--text); }
+.kompas-anon {
+  margin: 0 0 22px; padding: 10px 14px; font-size: 13.5px; line-height: 1.5;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--card-border); border-left: 4px solid var(--sage-strong);
+  border-radius: 10px;
+}
+
+/* Počítadlo ostáva hore, nech je vidieť, koľko zostáva. */
+.kompas-progress {
+  position: sticky; top: 0; z-index: 5;
+  margin: 0 -16px 18px; padding: 10px 16px;
+  font-size: 14px; font-weight: 600; text-align: center;
+  color: var(--text); background: var(--bg);
+  border-bottom: 1px solid var(--card-border);
+}
+
+.kompas-item {
+  margin-bottom: 16px; padding: 16px 14px;
+  background: var(--surface); border: 1px solid var(--card-border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  scroll-margin-top: 64px;
+}
+.kompas-item.chyba { border-color: var(--accent-2); }
+.kompas-item__text { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: var(--text); }
+.kompas-item__cislo { color: var(--accent-text); font-weight: 700; }
+
+.kompas-skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.kompas-opt { position: relative; display: block; text-align: center; cursor: pointer; }
+.kompas-opt input { position: absolute; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kompas-opt__dot {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-width: 44px; height: 44px; margin-bottom: 6px;
+  font-size: 16px; font-weight: 700; color: var(--text);
+  background: var(--bg); border: 1px solid var(--muted); border-radius: 12px;
+  transition: transform .1s ease;
+}
+.kompas-opt__popis { display: block; font-size: 11px; line-height: 1.35; color: var(--muted); }
+.kompas-opt input:checked + .kompas-opt__dot {
+  color: #fff; background: var(--accent-3); border-color: var(--accent-3);
+}
+.kompas-opt input:focus-visible + .kompas-opt__dot { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.kompas-opt:active .kompas-opt__dot { transform: scale(.94); }
+
+.kompas-btn {
+  display: block; width: 100%; min-height: 48px; margin: 26px 0 0; padding: 12px 20px;
+  font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--cta-from) 0%, var(--cta-mid) 52%, var(--cta-to) 100%);
+  border: 0; border-radius: 999px; box-shadow: 0 8px 22px var(--cta-shadow);
+}
+.kompas-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.kompas-btn--tichy {
+  margin-top: 12px; font-weight: 600; color: var(--accent-text);
+  background: var(--surface); border: 1px solid var(--muted); box-shadow: none;
+}
+
+.kompas-hint {
+  margin: 14px 0 0; padding: 10px 14px; font-size: 14px; color: var(--text);
+  background: var(--honey-tint); border: 1px solid var(--honey); border-radius: 12px;
+}
+
+/* ---------- VÝSLEDOK ---------- */
+.kompas-vysledok h2 { margin: 0 0 10px; font-size: 22px; color: var(--text); }
+.kompas-kut {
+  margin: 0 0 20px; padding: 18px 16px;
+  background: var(--surface); border: 1px solid var(--card-border);
+  border-left: 4px solid var(--terakota); border-radius: var(--radius);
+}
+.kompas-kut__label { margin: 0 0 6px; font-size: 20px; font-weight: 700; color: var(--accent-text); }
+.kompas-kut__desc { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+
+.kompas-svg { display: block; width: 100%; max-width: 260px; margin: 0 auto 22px; }
+
+/* Výber pomenovania – appka nepozná pohlavie, tak nehádže. */
+.kompas-vyber { margin: 0 0 18px; }
+.kompas-vyber__otazka { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text); }
+.kompas-vyber__moznosti { display: flex; gap: 8px; flex-wrap: wrap; }
+.kompas-chip {
+  padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--accent-text); background: var(--surface);
+  border: 1px solid var(--muted); border-radius: 999px; cursor: pointer;
+}
+.kompas-chip[aria-pressed="true"] { color: #fff; background: var(--accent-3); border-color: var(--accent-3); }
+.kompas-chip:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+.kompas-portret {
+  margin: 0 0 18px; padding: 16px; text-align: center;
+  background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius);
+}
+.kompas-portret img {
+  display: block; width: 100%; max-width: 180px; margin: 0 auto 10px;
+  aspect-ratio: 1 / 1; object-fit: cover;
+  border: 1px solid var(--card-border); border-radius: 50%;
+}
+.kompas-portret__meno { margin: 0 0 4px; font-size: 19px; font-weight: 700; color: var(--text); }
+.kompas-ai { margin: 0; font-size: 12px; color: var(--muted); }
+
+.kompas-blok { margin: 0 0 16px; }
+.kompas-blok h3 { margin: 0 0 6px; font-size: 16px; color: var(--accent-text); }
+.kompas-blok p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--text); }
+.kompas-rast {
+  padding: 14px 16px; background: var(--surface);
+  border: 1px solid var(--card-border); border-left: 4px solid var(--sage-strong);
+  border-radius: var(--radius);
+}
+.kompas-rast h3 { color: var(--sage-strong); }
+
+.kompas-pozn { margin: 18px 0 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
+
+@media (min-width: 560px) {
+  .kompas-wrap h1 { font-size: 30px; }
+  .kompas-opt__popis { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+
+<body>
+<div class="kompas-wrap" id="wrap">
+
+  <div class="kompas-hlavicka">
+    <h1>🧭 Kompas</h1>
+    <a class="kompas-spat" href="index.html">← Späť do akadémie</a>
+  </div>
+  <p class="kompas-lead" id="lead"></p>
+  <p class="kompas-anon">Výsledok ostáva v tomto prehliadači a nikam sa neodosiela —
+    do databázy akadémie nejde nič. Nepýtame sa na meno, vek ani pohlavie.
+    Zmazať si ho môžeš kedykoľvek tlačidlom pod výsledkom.</p>
+
+  <div id="test">
+    <div class="kompas-progress" id="progress">Zodpovedané 0/16</div>
+    <div id="items"></div>
+    <p class="kompas-hint" id="hint" hidden></p>
+    <button type="button" class="kompas-btn" id="confirm">Vyhodnotiť</button>
+  </div>
+
+  <div class="kompas-vysledok" id="vysledok" hidden></div>
+</div>
+
+<!-- Obsah testu (RT_TEST, ARCHETYPES) – vlastná kópia akadémie,
+     do data.js enginu sa nemieša. -->
+<script src="obsah/testy/typologia-data.js"></script>
+<script>
+/* Téma: stránka je samostatná a theme.js je ES modul so závislosťami,
+   tak sa tu číta ten istý kľúč, do ktorého appka tému ukladá
+   (lex_theme v core.js LS.THEME; staršie zápisy mali 'theme'). */
+(function () {
+  try {
+    var t = localStorage.getItem('lex_theme') || localStorage.getItem('theme') || 'light';
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+})();
+</script>
+<script>
+'use strict';
+
+/* ==============================================================
+   KOMPAS – logika stránky
+   Škálovanie aj kúty sú prebrané zo Synced (RTTest.roztiahni,
+   compute, kutOf), aby rovnaké odpovede dali rovnaký výsledok.
+   ============================================================== */
+
+/* Kľúče v prehliadači. Výsledok je TRVALÝ – platnosť sa neráta,
+   odpočet ani príznak „po termíne" tu neexistujú (zrušené pri
+   prenose; viď komentár v hlavičke). */
+var KLUC_RT    = 'typo_rt';     // dve čísla osí, nič osobné
+var KLUC_MENO  = 'typo_meno';   // ktorú podobu archetypu si človek zvolil
+
+var POPISY = ['Vôbec nie', 'Skôr nie', 'Ako kedy', 'Skôr áno', 'Úplne áno'];
+
+var D = window.RT_TEST;
+var A = window.ARCHETYPES;
+var odpovede = {};
+
+/* localStorage môže byť zakázaný (súkromné okno) – stránka musí
+   fungovať aj tak, len si medzi načítaniami nič nezapamätá. */
+function citaj(k)    { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function zapis(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function zmaz(k)     { try { localStorage.removeItem(k); } catch (e) {} }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+
+/* ---------- ŠKÁLOVANIE (zhodné so Synced) ---------- */
+function roztiahni(os) { return Math.sign(os) * Math.pow(Math.abs(os), 0.7); }
+
+function compute() {
+  var byPole = { blizkost: [], odstup: [], kontinuita: [], zmena: [] };
+  D.items.forEach(function (it) {
+    byPole[it.pole].push(odpovede[it.id] === undefined ? 3 : odpovede[it.id]);
+  });
+  var avg = function (a) { return a.reduce(function (s, n) { return s + n; }, 0) / a.length; };
+  var round = function (n) { return Math.round(n * 100) / 100; };
+  return {
+    os1: round(roztiahni((avg(byPole.blizkost) - avg(byPole.odstup)) / 4)),
+    os2: round(roztiahni((avg(byPole.kontinuita) - avg(byPole.zmena)) / 4))
+  };
+}
+
+function kutOf(os1, os2) {
+  var T = 0.08;
+  var p1 = os1 > T ? D.axes.os1.plusLabel : (os1 < -T ? D.axes.os1.minusLabel : null);
+  var p2 = os2 > T ? D.axes.os2.plusLabel : (os2 < -T ? D.axes.os2.minusLabel : null);
+  if (p1 && p2) return { label: p1 + '+' + p2, desc: D.corners[p1 + '+' + p2] };
+  if (p1 || p2) {
+    var p = p1 || p2;
+    return { label: p, desc: D.poles[p] + ' ' + D.poleBalancedNote };
+  }
+  return { label: 'Vyvážený stred', desc: D.balanced };
+}
+
+/* Pri presnej nule sa uprednostní Blízkosť, resp. Stálosť. */
+function kvadrant(rt) {
+  return ((rt.os1 >= 0) ? 'B' : 'O') + ((rt.os2 >= 0) ? 'S' : 'Z');
+}
+
+/* ---------- TEST ---------- */
+function renderItems() {
+  document.getElementById('lead').textContent = D.intro;
+  document.getElementById('items').innerHTML = D.items.map(function (it, i) {
+    var opts = [1, 2, 3, 4, 5].map(function (n) {
+      return '<label class="kompas-opt">' +
+        '<input type="radio" name="' + it.id + '" value="' + n + '">' +
+        '<span class="kompas-opt__dot">' + n + '</span>' +
+        '<span class="kompas-opt__popis">' + POPISY[n - 1] + '</span>' +
+      '</label>';
+    }).join('');
+    return '<div class="kompas-item" id="pol-' + it.id + '">' +
+      '<p class="kompas-item__text"><span class="kompas-item__cislo">' + (i + 1) + '.</span> ' + esc(it.text) + '</p>' +
+      '<div class="kompas-skala" role="radiogroup" aria-label="' + esc(it.text) + '">' + opts + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function zodpovedanych() {
+  return D.items.filter(function (it) { return odpovede[it.id] !== undefined; }).length;
+}
+
+function updateProgress() {
+  document.getElementById('progress').textContent =
+    'Zodpovedané ' + zodpovedanych() + '/' + D.items.length;
+}
+
+function chybajuce() {
+  return D.items
+    .filter(function (it) { return odpovede[it.id] === undefined; })
+    .map(function (it) { return document.getElementById('pol-' + it.id); })
+    .filter(Boolean);
+}
+
+function upozorni() {
+  [].forEach.call(document.querySelectorAll('.kompas-item.chyba'), function (el) {
+    el.classList.remove('chyba');
+  });
+  var ch = chybajuce();
+  var hint = document.getElementById('hint');
+  if (!ch.length) { hint.hidden = true; return false; }
+  ch.forEach(function (el) { el.classList.add('chyba'); });
+  hint.textContent = ch.length === 1
+    ? 'Ešte jedno tvrdenie čaká na odpoveď.'
+    : 'Ešte ' + ch.length + ' tvrdení čaká na odpoveď.';
+  hint.hidden = false;
+  ch[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return true;
+}
+
+/* ---------- KOMPAS ----------
+   x = os2 (Kontinuita vľavo, Zmena vpravo), y = os1 (Odstup hore).
+   Farby sa berú z tokenov cez currentColor a CSS premenné, nech
+   obrázok sedí v svetlej aj tmavej téme. */
+function kompasSVG(os1, os2) {
+  var cx = 110 - os2 * 80;
+  var cy = 110 + os1 * 80;
+  var ciara = 'var(--card-border)';
+  return '<svg class="kompas-svg" viewBox="0 0 220 220" role="img" ' +
+    'aria-label="Kompas: tvoja poloha medzi Kontinuitou a Zmenou a medzi Odstupom a Blízkosťou">' +
+    '<rect x="10" y="10" width="200" height="200" rx="16" fill="var(--surface)" stroke="' + ciara + '"/>' +
+    '<line x1="110" y1="16" x2="110" y2="204" stroke="' + ciara + '"/>' +
+    '<line x1="16" y1="110" x2="204" y2="110" stroke="' + ciara + '"/>' +
+    '<text x="110" y="30"  fill="var(--muted)" font-size="11" text-anchor="middle">Odstup</text>' +
+    '<text x="110" y="199" fill="var(--muted)" font-size="11" text-anchor="middle">Blízkosť</text>' +
+    '<text x="22"  y="114" fill="var(--muted)" font-size="11">Kontinuita</text>' +
+    '<text x="198" y="114" fill="var(--muted)" font-size="11" text-anchor="end">Zmena</text>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="9" fill="var(--accent-3)" stroke="var(--surface)" stroke-width="2"/>' +
+    '</svg>';
+}
+
+/* ---------- VÝSLEDOK ---------- */
+var PODOBY = ['m', 'z', 'neutral'];
+
+function vykresliPodobu(rohu, podoba) {
+  var p = rohu[podoba];
+  var box = document.getElementById('podoba');
+  if (!box) return;
+  box.innerHTML =
+    (p.img
+      ? '<img src="' + esc(p.img) + '" alt="Archetyp ' + esc(p.name) + '">'
+      : '') +
+    '<p class="kompas-portret__meno">' + esc(p.name) + '</p>' +
+    (p.img ? '<p class="kompas-ai">Obrázok pripravila AI</p>' : '') +
+    '<p class="kompas-blok" style="margin-top:10px"><span>' + esc(p.story) + '</span></p>';
+  [].forEach.call(document.querySelectorAll('.kompas-chip'), function (b) {
+    b.setAttribute('aria-pressed', String(b.dataset.podoba === podoba));
+  });
+  zapis(KLUC_MENO, podoba);
+}
+
+function renderResult(rt) {
+  var kut = kutOf(rt.os1, rt.os2);
+  var rohu = A.corners[kvadrant(rt)];
+  var zvolena = citaj(KLUC_MENO);
+  if (PODOBY.indexOf(zvolena) === -1) zvolena = 'neutral';
+
+  document.getElementById('test').hidden = true;
+  var box = document.getElementById('vysledok');
+  box.innerHTML =
+    '<h2>Tvoj domovský kút</h2>' +
+    '<div class="kompas-kut">' +
+      '<p class="kompas-kut__label">' + esc(kut.label) + '</p>' +
+      '<p class="kompas-kut__desc">' + esc(kut.desc) + '</p>' +
+    '</div>' +
+    kompasSVG(rt.os1, rt.os2) +
+    '<div class="kompas-blok"><h3>Čo to o tebe hovorí</h3><p>' + esc(rohu.desc) + '</p></div>' +
+    '<div class="kompas-vyber">' +
+      '<p class="kompas-vyber__otazka">Ako ťa máme pomenovať?</p>' +
+      '<div class="kompas-vyber__moznosti">' +
+        PODOBY.map(function (p) {
+          return '<button type="button" class="kompas-chip" data-podoba="' + p + '" aria-pressed="false">' +
+            esc(rohu[p].name) + '</button>';
+        }).join('') +
+      '</div>' +
+    '</div>' +
+    '<div class="kompas-portret" id="podoba"></div>' +
+    '<div class="kompas-blok kompas-rast"><h3>Rastová hrana</h3><p>' + esc(rohu.growthEdge) + '</p></div>' +
+    '<p class="kompas-pozn">' + esc(A.complementNote) + '</p>' +
+    '<p class="kompas-pozn">' + esc(D.note) + '</p>' +
+    '<button type="button" class="kompas-btn kompas-btn--tichy" id="zmazat">Zmazať môj výsledok</button>';
+  box.hidden = false;
+
+  [].forEach.call(box.querySelectorAll('.kompas-chip'), function (b) {
+    b.addEventListener('click', function () { vykresliPodobu(rohu, b.dataset.podoba); });
+  });
+  vykresliPodobu(rohu, zvolena);
+
+  document.getElementById('zmazat').addEventListener('click', function () {
+    zmaz(KLUC_RT);
+    zmaz(KLUC_MENO);
+    location.reload();
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function vyhodnot() {
+  if (upozorni()) return;
+  var rt = compute();
+  zapis(KLUC_RT, JSON.stringify(rt));
+  renderResult(rt);
+}
+
+/* ---------- ŠTART ---------- */
+(function () {
+  if (!D || !A) return;   // bez dát nemá čo bežať
+
+  var ulozene = null;
+  try { ulozene = JSON.parse(citaj(KLUC_RT) || 'null'); } catch (e) {}
+  if (ulozene && typeof ulozene.os1 === 'number' && typeof ulozene.os2 === 'number') {
+    renderResult(ulozene);
+    return;
+  }
+
+  renderItems();
+  updateProgress();
+
+  document.getElementById('items').addEventListener('change', function (e) {
+    if (e.target.type !== 'radio') return;
+    odpovede[e.target.name] = Number(e.target.value);
+    var pol = e.target.closest('.kompas-item');
+    if (pol) pol.classList.remove('chyba');
+    if (!chybajuce().length) document.getElementById('hint').hidden = true;
+    updateProgress();
+  });
+
+  document.getElementById('confirm').addEventListener('click', vyhodnot);
+})();
+</script>
+</body>
+</html>

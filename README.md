@@ -47,6 +47,35 @@ by vyžadovalo značku v zariadení, a tá nie je nevyhnutná na fungovanie slu�
 teda by potrebovala súhlasovú lištu. Miesto, kde by taká funkcia vznikala, je
 označené konštantou `REZIM_S_IDENTIFIKATOROM` v `scripts/visits.js`.
 
+## Kompas (typológia)
+
+Samostatná stránka `typologia.html`: 16 tvrdení, dve osi (Blízkosť/Odstup,
+Kontinuita/Zmena), štyri kvadranty a archetypy. Obsah je v
+`obsah/testy/typologia-data.js` a do `data.js` enginu sa nemieša.
+
+**Model je KÓPIA zo Synced** (repo synced-dating-app, `window.RT_TEST` a
+`window.ARCHETYPES`), nie zdieľaný súbor. Rozhodnuté 5. 12. 2026: texty sú
+prepísané do pracovného kontextu a obe appky žijú ďalej oddelene — Synced si
+necháva vzťahové znenie aj párovanie archetypov, akadémia párovanie
+nepotrebuje. Zmena na jednej strane sa na druhej NEDEJE sama.
+*(Tú istú poznámku treba doplniť aj do README Synced — do toho repozitára sa
+odtiaľto nezasahuje.)*
+
+**Výsledok ostáva v prehliadači natrvalo** (`typo_rt`, `typo_meno`), do
+databázy nejde nič a stránka vôbec nenačítava Firebase. Pôvodná
+30-minútová platnosť je zrušená a nahradená tlačidlom „Zmazať môj výsledok".
+
+**Pohlavie appka nepozná**, preto sa podoba archetypu neurčuje za človeka —
+ponúknu sa mu mužská, ženská aj neutrálna a vyberie si sám. Neutrálna podoba
+je vlastnosť, nie postava, a zámerne nemá obrázok.
+
+**Obrázky archetypov pripravila AI** (Copilot) a je to pri každom napísané —
+rovnaké pravidlo ako pri textoch. Po kontrole garantom sa označenie mení na
+pečať 🎓.
+
+Test sa dá otvoriť priamo odkazom `?test=typologia`, ktorý presmeruje na
+stránku. To je celá „výzva, sprav si test" — žiadne výsledky sa nevymieňajú.
+
 ## Ako pridať okruh
 
 Počet okruhov v oblasti je na troch miestach a musí sedieť:

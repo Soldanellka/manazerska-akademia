@@ -448,6 +448,17 @@ window.openAvatarPickerModal = openAvatarPickerModal;
    HLAVNÁ INIT FUNKCIA
    ===================================================== */
 export function init() {
+  /* 🧭 Kompas (F1): ?test=typologia otvorí test rovno, bez klikania cez
+     Knižnicu. To je celá „výzva, sprav si test" – pošle sa odkaz, nič sa
+     nevymieňa a žiadny výsledok nikam neputuje. Stojí PRED waitForAllData,
+     nech sa zbytočne nečaká na dáta appky, ktoré test nepotrebuje. */
+  try {
+    if (new URLSearchParams(location.search).get('test') === 'typologia') {
+      location.replace('typologia.html');
+      return;
+    }
+  } catch (e) { /* neplatná adresa – appka beží ďalej ako doteraz */ }
+
   waitForAllData(() => {
     /* 🔹 Paragrafy – zostatok § sa už NEseeduje z localStorage. Hodnotu do
        #parCount doplní Firebase cesta (scripts/avatar.js po načítaní hráča). */
