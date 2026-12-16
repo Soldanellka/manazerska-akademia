@@ -448,13 +448,19 @@ window.openAvatarPickerModal = openAvatarPickerModal;
    HLAVNÁ INIT FUNKCIA
    ===================================================== */
 export function init() {
-  /* 🧭 Kompas (F1): ?test=typologia otvorí test rovno, bez klikania cez
-     Knižnicu. To je celá „výzva, sprav si test" – pošle sa odkaz, nič sa
-     nevymieňa a žiadny výsledok nikam neputuje. Stojí PRED waitForAllData,
-     nech sa zbytočne nečaká na dáta appky, ktoré test nepotrebuje. */
+  /* ?test=… otvorí cvičenie rovno, bez klikania cez Knižnicu. To je celá
+     „výzva, sprav si test" – pošle sa odkaz, nič sa nevymieňa a žiadny
+     výsledok nikam neputuje. Stojí PRED waitForAllData, nech sa zbytočne
+     nečaká na dáta appky, ktoré cvičenie nepotrebuje.
+     Len menované hodnoty – neznámy parameter appka ticho ignoruje. */
+  const TESTY = {
+    typologia: 'typologia.html',   // 🧭 Kompas (F1)
+    hodnoty: 'hodnoty.html'        // 🪜 Rebríček hodnôt (F2)
+  };
   try {
-    if (new URLSearchParams(location.search).get('test') === 'typologia') {
-      location.replace('typologia.html');
+    const test = new URLSearchParams(location.search).get('test');
+    if (test && Object.prototype.hasOwnProperty.call(TESTY, test)) {
+      location.replace(TESTY[test]);
       return;
     }
   } catch (e) { /* neplatná adresa – appka beží ďalej ako doteraz */ }

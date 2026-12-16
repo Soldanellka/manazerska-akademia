@@ -172,6 +172,33 @@
       }
     },
 
+    // ── HODNOTA TÝŽDŇA (Rebríček hodnôt, F2) ────────────────────
+    // Jediná vec v cvičení, ktorá ide na server: ktorá hodnota
+    // skončila v poradí prvá, ako počítadlo za ISO týždeň.
+    //   hodnotaTyzdna/{RRRR-Www}/{laska|ego|sex|peniaze|rozum} = počet
+    // Bez prezývky, bez identifikátora; že už hlasoval, si pamätá
+    // len prehliadač. Vetva je bezpečná SAMA O SEBE – nezávisle od
+    // zvyšku pravidiel:
+    //  - kľúč týždňa musí mať tvar RRRR-Www,
+    //  - povolených je len päť id hodnôt (zhodné s hodnoty-data.js),
+    //  - zápis musí byť PRESNE prírastok o jeden oproti uloženej
+    //    hodnote (klient používa runTransaction, nie set) – počítadlo
+    //    sa nedá prepísať, vynulovať ani zvýšiť skokom.
+    // ⚠️ ČO TO NERIEŠI A NEBUDE: prírastok o jeden v slučke. Bez
+    // prihlasovania sa nedá rozlíšiť jeden človek od skriptu, ktorý
+    // hlasuje stokrát. Pri piatich anonymných počítadlách bez akejkoľvek
+    // odmeny to vedome neriešime – nie je to prehliadnutá diera.
+    // Čítanie celého týždňa je v poriadku: päť čísel, nie údaje o ľuďoch.
+    "hodnotaTyzdna": {
+      "$tyzden": {
+        ".read": "$tyzden.matches(/^[0-9]{4}-W[0-9]{2}$/)",
+        "$hodnota": {
+          ".write": "$tyzden.matches(/^[0-9]{4}-W[0-9]{2}$/) && ($hodnota === 'laska' || $hodnota === 'ego' || $hodnota === 'sex' || $hodnota === 'peniaze' || $hodnota === 'rozum')",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        }
+      }
+    },
+
     // Počet vzniknutých prezývok – jedno číslo, nahradilo zoznam hráčov.
     "stats": {
       ".read": true,

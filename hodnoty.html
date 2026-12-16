@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebríček hodnôt – Manažérska akadémia</title>
+
+<!-- ==============================================================
+     REBRÍČEK HODNÔT – samostatná stránka (F2, 2026-12-16)
+     --------------------------------------------------------------
+     Cvičenie autorky (Mgr. Júlia Pluhárová) z tréningov komunikácie;
+     podrobnosti o pôvode v obsah/testy/hodnoty-data.js. Mechanika
+     (zoradenie piatich kariet šípkami) je prevzatá z archívu Synced
+     (createRankingGame), obsah aj vzhľad sú naše.
+
+     ČO SA UKLADÁ:
+     - v prehliadači: poradie (hodnoty_poradie) a týždeň, v ktorom
+       tento prehliadač hlasoval (hodnoty_hlas) – natrvalo; poradie
+       maže tlačidlo „Zmazať môj výsledok"
+     - na server: JEDNA anonymná voľba – ktorá hodnota skončila prvá –
+       ako prírastok počítadla hodnotaTyzdna/{ISO-týždeň}/{id}.
+       Celé poradie sa neodosiela, prezývka ani žiadny identifikátor
+       tiež nie. Že tento týždeň už hlasoval, si pamätá len prehliadač.
+
+     PREČO VÔBEC DATABÁZA: na tréningu si účastník obhajuje poradie
+     v diskusii a zistí, že jeho samozrejmé poradie samozrejmé nie je.
+     Appka skupinu nemá – nahrádza ju Hodnota týždňa. Bez nej by z
+     cvičenia ostal len test.
+     ============================================================== -->
+
+<link rel="stylesheet" href="styles.css">
+<style>
+.hod-wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 56px; }
+.hod-hlavicka { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hod-spat { font-size: 14px; color: var(--accent-text); text-decoration: none; font-weight: 600; }
+.hod-spat:hover { text-decoration: underline; }
+.hod-wrap h1 { margin: 0 0 14px; font-size: 26px; line-height: 1.25; color: var(--text); }
+
+/* Uvedenie v prvej osobe autorky */
+.hod-uvod {
+  margin: 0 0 20px; padding: 14px 16px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--card-border);
+  border-left: 4px solid var(--sage-strong); border-radius: var(--radius);
+}
+.hod-uvod p { margin: 0 0 6px; font-size: 15px; line-height: 1.6; font-style: italic; }
+.hod-uvod__podpis { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); font-style: normal; }
+
+.hod-pribeh { margin: 0 0 18px; }
+.hod-pribeh p { margin: 0 0 10px; font-size: 16px; line-height: 1.65; color: var(--text); }
+.hod-pribeh strong { color: var(--accent-text); }
+
+.hod-otazka { margin: 0 0 12px; font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--text); }
+
+.hod-karty { list-style: none; margin: 0; padding: 0; }
+.hod-karta {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 0 10px; padding: 10px 10px 10px 14px;
+  background: var(--surface); border: 1px solid var(--card-border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.hod-karta__poradie { min-width: 26px; font-size: 18px; font-weight: 700; color: var(--accent-text); }
+.hod-karta__meno { flex: 1; font-size: 16px; font-weight: 600; color: var(--text); }
+.hod-karta__posun { display: flex; gap: 6px; }
+.hod-karta__posun button {
+  width: 44px; height: 44px; font-size: 16px; cursor: pointer;
+  color: var(--accent-text); background: var(--bg);
+  border: 1px solid var(--muted); border-radius: 10px;
+}
+.hod-karta__posun button:disabled { opacity: .35; cursor: default; }
+.hod-karta__posun button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+.hod-btn {
+  display: block; width: 100%; min-height: 48px; margin: 22px 0 0; padding: 12px 20px;
+  font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--cta-from) 0%, var(--cta-mid) 52%, var(--cta-to) 100%);
+  border: 0; border-radius: 999px; box-shadow: 0 8px 22px var(--cta-shadow);
+}
+.hod-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.hod-btn--tichy {
+  margin-top: 12px; font-weight: 600; color: var(--accent-text);
+  background: var(--surface); border: 1px solid var(--muted); box-shadow: none;
+}
+
+/* ---------- VÝSLEDOK ---------- */
+.hod-vysledok h2 { margin: 0 0 12px; font-size: 22px; color: var(--text); }
+.hod-vysledok h3 { margin: 0 0 8px; font-size: 17px; color: var(--accent-text); }
+.hod-poradie { margin: 0 0 22px; padding-left: 22px; }
+.hod-poradie li { margin: 0 0 10px; color: var(--text); line-height: 1.55; }
+.hod-poradie__hodnota { font-weight: 700; }
+.hod-poradie__kto { font-size: 14px; color: var(--muted); }
+.hod-poradie__popis { display: block; font-size: 14.5px; color: var(--text); }
+
+.hod-tyzden {
+  margin: 0 0 22px; padding: 16px; background: var(--surface);
+  border: 1px solid var(--card-border); border-left: 4px solid var(--terakota);
+  border-radius: var(--radius);
+}
+.hod-tyzden__hlavne { margin: 0 0 10px; font-size: 16px; color: var(--text); line-height: 1.5; }
+.hod-tyzden__riadok { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 14px; color: var(--text); }
+.hod-tyzden__nazov { min-width: 72px; }
+.hod-tyzden__pas { flex: 1; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+.hod-tyzden__pas span { display: block; height: 100%; background: var(--accent-3); border-radius: 999px; }
+.hod-tyzden__pocet { min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+.hod-tyzden__pozn { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+
+.hod-zaver p { margin: 0 0 12px; font-size: 15px; line-height: 1.65; color: var(--text); }
+
+@media (min-width: 560px) { .hod-wrap h1 { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+
+<body>
+<div class="hod-wrap">
+  <div class="hod-hlavicka">
+    <h1>🪜 Rebríček hodnôt</h1>
+    <a class="hod-spat" href="index.html">← Späť do akadémie</a>
+  </div>
+
+  <div class="hod-uvod" id="uvod"></div>
+
+  <div id="hra">
+    <div class="hod-pribeh" id="pribeh"></div>
+    <p class="hod-otazka" id="otazka"></p>
+    <ol class="hod-karty" id="karty"></ol>
+    <button type="button" class="hod-btn" id="potvrdit">Potvrdiť poradie</button>
+  </div>
+
+  <div class="hod-vysledok" id="vysledok" hidden></div>
+</div>
+
+<script>
+/* Téma: rovnaký kľúč, do ktorého appka tému ukladá (core.js LS.THEME). */
+(function () {
+  try {
+    var t = localStorage.getItem('lex_theme') || localStorage.getItem('theme') || 'light';
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+})();
+</script>
+<script src="obsah/testy/hodnoty-data.js"></script>
+<script type="module">
+import './firebase.js';
+import { ref, get, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+const D = window.HODNOTY_HRA;
+const KLUC_PORADIE = 'hodnoty_poradie';
+const KLUC_HLAS = 'hodnoty_hlas';     // ISO týždeň, v ktorom tento prehliadač hlasoval
+
+const citaj = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const zapis = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const zmaz  = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const byId = Object.fromEntries(D.characters.map(c => [c.id, c]));
+let poradie = D.characters.map(c => c.id);
+
+/* ISO 8601 týždeň, napr. „2026-W51". Týždeň začína pondelkom a patrí
+   do roka, v ktorom má svoj štvrtok – rovnako ako kalendár v práci.
+   ⚠️ Tvar kľúča kontrolujú aj pravidlá databázy (^\d{4}-W\d{2}$). */
+function isoTyzden(datum = new Date()) {
+  const d = new Date(Date.UTC(datum.getFullYear(), datum.getMonth(), datum.getDate()));
+  const den = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - den);
+  const zaciatokRoka = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const cislo = Math.ceil(((d - zaciatokRoka) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(cislo).padStart(2, '0')}`;
+}
+
+/* ---------- HRA ---------- */
+function vykresliUvod() {
+  document.getElementById('uvod').innerHTML =
+    `<p>${esc(D.uvod)}</p><p class="hod-uvod__podpis">— ${esc(D.uvodPodpis)}</p>`;
+  /* Zvýraznia sa aj skloňované tvary (Radoma, Eduardovi) – meno plus
+     písmená, ktoré naň nadväzujú. */
+  const mena = D.characters.map(c => c.name);
+  const vzor = new RegExp(`\\b(?:${mena.join('|')})\\p{L}*`, 'gu');
+  document.getElementById('pribeh').innerHTML = D.story.map(odsek =>
+    `<p>${esc(odsek).replace(vzor, m => `<strong>${m}</strong>`)}</p>`
+  ).join('');
+  document.getElementById('otazka').textContent = D.otazka;
+}
+
+function vykresliKarty() {
+  document.getElementById('karty').innerHTML = poradie.map((id, i) => `
+    <li class="hod-karta" data-id="${id}">
+      <span class="hod-karta__poradie">${i + 1}.</span>
+      <span class="hod-karta__meno">${esc(byId[id].name)}</span>
+      <span class="hod-karta__posun">
+        <button type="button" data-posun="hore" aria-label="${esc(byId[id].name)} – posunúť vyššie" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button type="button" data-posun="dole" aria-label="${esc(byId[id].name)} – posunúť nižšie" ${i === poradie.length - 1 ? 'disabled' : ''}>▼</button>
+      </span>
+    </li>`).join('');
+}
+
+function posun(id, smer) {
+  const i = poradie.indexOf(id);
+  const j = smer === 'hore' ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= poradie.length) return;
+  [poradie[i], poradie[j]] = [poradie[j], poradie[i]];
+  vykresliKarty();
+  /* Fokus ostáva na tej istej karte, nech sa dá posúvať z klávesnice. */
+  const btn = document.querySelector(`.hod-karta[data-id="${id}"] [data-posun="${smer}"]`);
+  (btn && !btn.disabled ? btn : document.querySelector(`.hod-karta[data-id="${id}"] button:not(:disabled)`))?.focus();
+}
+
+/* ---------- HODNOTA TÝŽDŇA ----------
+   Na server ide JEDNO: prírastok počítadla hodnoty, ktorá skončila prvá.
+   runTransaction, nie set – pravidlo prepustí len prírastok o jeden. */
+async function hlasuj(prva) {
+  const tyzden = isoTyzden();
+  if (citaj(KLUC_HLAS) === tyzden) return { tyzden, hlasovane: false };
+  if (!window.db) throw new Error('databáza nedostupná');
+  await runTransaction(ref(window.db, `hodnotaTyzdna/${tyzden}/${prva}`), (cur) => (cur || 0) + 1);
+  zapis(KLUC_HLAS, tyzden);
+  return { tyzden, hlasovane: true };
+}
+
+async function nacitajTyzden(tyzden) {
+  if (!window.db) throw new Error('databáza nedostupná');
+  const snap = await get(ref(window.db, `hodnotaTyzdna/${tyzden}`));
+  const v = snap.exists() ? snap.val() : {};
+  return D.characters.map(c => ({ id: c.id, value: c.value, pocet: Number(v[c.id]) || 0 }));
+}
+
+const hlasyTvar = (n) => n === 1 ? '1 hlas' : (n >= 2 && n <= 4 ? `${n} hlasy` : `${n} hlasov`);
+
+async function vykresliTyzden() {
+  const box = document.getElementById('tyzden');
+  if (!box) return;
+  const tyzden = isoTyzden();
+  try {
+    const pocty = await nacitajTyzden(tyzden);
+    const spolu = pocty.reduce((s, p) => s + p.pocet, 0);
+    const mojHlas = citaj(KLUC_HLAS) === tyzden;
+    let hlavne;
+    if (spolu === 0) {
+      hlavne = 'Tento týždeň zatiaľ nikto nehlasoval.';
+    } else if (spolu === 1 && mojHlas) {
+      hlavne = esc(D.prvyHlas);
+    } else {
+      const max = Math.max(...pocty.map(p => p.pocet));
+      const vitazi = pocty.filter(p => p.pocet === max).map(p => `<strong>${esc(p.value)}</strong>`);
+      hlavne = vitazi.length === 1
+        ? `Tento týždeň dalo na prvé miesto najviac ľudí ${vitazi[0]} (${hlasyTvar(max)} z ${spolu}).`
+        : `Tento týždeň sa o prvé miesto delia ${vitazi.join(' a ')} — každá má ${hlasyTvar(max)} z ${spolu}.`;
+    }
+    const max = Math.max(1, ...pocty.map(p => p.pocet));
+    box.innerHTML = `
+      <h3>Hodnota týždňa</h3>
+      <p class="hod-tyzden__hlavne">${hlavne}</p>
+      ${spolu > 0 ? pocty.map(p => `
+        <div class="hod-tyzden__riadok">
+          <span class="hod-tyzden__nazov">${esc(p.value)}</span>
+          <span class="hod-tyzden__pas" aria-hidden="true"><span style="width:${Math.round(p.pocet / max * 100)}%"></span></span>
+          <span class="hod-tyzden__pocet">${p.pocet}</span>
+        </div>`).join('') : ''}
+      <p class="hod-tyzden__pozn">Počíta sa len to, ktorú hodnotu dal kto na prvé miesto — anonymne, bez prezývky. Celé poradie zostáva len u teba.</p>
+      ${mojHlas ? '' : '<button type="button" class="hod-btn hod-btn--tichy" id="hlasujZnova">Započítať môj prvý hlas aj tento týždeň</button>'}`;
+    const btn = document.getElementById('hlasujZnova');
+    if (btn) btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await hlasuj(poradie[0]); } catch (e) { console.warn('⚠️ hodnoty: hlas sa nezapísal', e); }
+      vykresliTyzden();
+    });
+  } catch (e) {
+    console.warn('⚠️ hodnoty: týždeň sa nenačítal', e);
+    box.innerHTML = `<h3>Hodnota týždňa</h3>
+      <p class="hod-tyzden__hlavne">Čo dali na prvé miesto ostatní, sa teraz nepodarilo načítať. Skús to o chvíľu.</p>`;
+  }
+}
+
+/* ---------- VÝSLEDOK ---------- */
+function vykresliVysledok() {
+  document.getElementById('hra').hidden = true;
+  const box = document.getElementById('vysledok');
+  box.hidden = false;
+  box.innerHTML = `
+    <h2>Tvoje poradie</h2>
+    <ol class="hod-poradie">
+      ${poradie.map(id => {
+        const c = byId[id];
+        return `<li><span class="hod-poradie__hodnota">${esc(c.value)}</span>
+          <span class="hod-poradie__kto">(v príbehu ${esc(c.name)})</span>
+          <span class="hod-poradie__popis">${esc(c.desc)}</span></li>`;
+      }).join('')}
+    </ol>
+    <div class="hod-tyzden" id="tyzden"><h3>Hodnota týždňa</h3><p class="hod-tyzden__hlavne">Načítavam…</p></div>
+    <div class="hod-zaver">${D.zaver.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <button type="button" class="hod-btn hod-btn--tichy" id="zmazat">Zmazať môj výsledok</button>`;
+
+  /* Mazanie berie poradie; značku hlasu v tomto týždni nechá – inak by sa
+     dalo hlasovať opakovane. Značka je len dátum týždňa, nič o človeku. */
+  document.getElementById('zmazat').addEventListener('click', () => {
+    zmaz(KLUC_PORADIE);
+    location.reload();
+  });
+  vykresliTyzden();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function potvrd() {
+  zapis(KLUC_PORADIE, JSON.stringify(poradie));
+  try {
+    await hlasuj(poradie[0]);
+  } catch (e) {
+    /* Hlas sa nezapísal – výsledok ukážeme aj tak, len bez neho. Značku
+       hlasu nezapisujeme, nech sa dá započítať neskôr tlačidlom. */
+    console.warn('⚠️ hodnoty: hlas sa nezapísal', e);
+  }
+  vykresliVysledok();
+}
+
+/* ---------- ŠTART ---------- */
+vykresliUvod();
+try {
+  const ulozene = JSON.parse(citaj(KLUC_PORADIE) || 'null');
+  const platne = Array.isArray(ulozene) && ulozene.length === poradie.length
+    && poradie.every(id => ulozene.includes(id));
+  if (platne) { poradie = ulozene; vykresliVysledok(); }
+  else vykresliKarty();
+} catch (e) { vykresliKarty(); }
+
+document.getElementById('karty').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-posun]');
+  if (!btn) return;
+  posun(btn.closest('li').dataset.id, btn.dataset.posun);
+});
+document.getElementById('potvrdit').addEventListener('click', potvrd);
+</script>
+</body>
+</html>

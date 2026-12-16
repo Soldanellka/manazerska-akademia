@@ -76,6 +76,32 @@ pečať 🎓.
 Test sa dá otvoriť priamo odkazom `?test=typologia`, ktorý presmeruje na
 stránku. To je celá „výzva, sprav si test" — žiadne výsledky sa nevymieňajú.
 
+## Rebríček hodnôt
+
+Samostatná stránka `hodnoty.html`, obsah v `obsah/testy/hodnoty-data.js`.
+Cvičenie autorky (Mgr. Júlia Pluhárová) z tréningov komunikácie — **nie je to
+AI obsah**. Príbeh o Lole vychádza zo staršieho školiaceho cvičenia o Abigail,
+autorka ho dvadsať rokov používa vo vlastnej úprave.
+
+**Nie je to test osobnosti, je to cvičenie o konflikte.** Pointou je zistiť, že
+vlastné poradie hodnôt nie je samozrejmé. Na tréningu to prinesie diskusia,
+v appke **Hodnota týždňa**: po zoradení človek uvidí, čo dali na prvé miesto
+ostatní v tom istom týždni.
+
+**Čo sa ukladá.** V prehliadači poradie (`hodnoty_poradie`) a týždeň, v ktorom
+tento prehliadač hlasoval (`hodnoty_hlas`). Na server ide **jedna anonymná
+voľba** — ktorá hodnota skončila prvá — ako prírastok počítadla
+`hodnotaTyzdna/{RRRR-Www}/{laska|ego|sex|peniaze|rozum}`. Celé poradie ani
+prezývka sa neodosielajú.
+
+**Pravidlo v `database.rules.json`** dovolí len prírastok presne o jeden,
+len päť id hodnôt a len kľúč týždňa v tvare `RRRR-Www`. Prírastok v slučke
+sa bez prihlasovania zastaviť nedá a pri piatich anonymných počítadlách to
+vedome neriešime.
+
+Hodnota **Sex** zostáva v príbehu tak, ako ju autorka má na tréningu —
+pomenúva skutok. V Panáčikovi je tretia zložka **Telo**; rozdiel je zámerný.
+
 ## Ako pridať okruh
 
 Počet okruhov v oblasti je na troch miestach a musí sedieť:
