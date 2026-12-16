@@ -455,7 +455,8 @@ export function init() {
      Len menované hodnoty – neznámy parameter appka ticho ignoruje. */
   const TESTY = {
     typologia: 'typologia.html',   // 🧭 Kompas (F1)
-    hodnoty: 'hodnoty.html'        // 🪜 Rebríček hodnôt (F2)
+    hodnoty: 'hodnoty.html',       // 🪜 Rebríček hodnôt (F2)
+    panacik: 'panacik.html'        // △ Panáčik z tvarov (F2)
   };
   try {
     const test = new URLSearchParams(location.search).get('test');

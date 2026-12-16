@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panáčik z tvarov – Manažérska akadémia</title>
+
+<!-- ==============================================================
+     PANÁČIK Z TVAROV – samostatná stránka (F2, 2026-12-16)
+     --------------------------------------------------------------
+     Cvičenie autorky (Mgr. Júlia Pluhárová) z tréningov; pôvod v
+     obsah/testy/panacik-data.js. Mechanika je z archívu Synced
+     (ShapeGame) bez zmeny: 10 miest tela, klikaním sa cyklujú tri
+     tvary, vyhodnotí sa prevaha a najslabšia zložka.
+
+     ČO SA UKLADÁ: len v prehliadači (panacik_dieliky), natrvalo,
+     s tlačidlom „Zmazať môj výsledok". Na server NEJDE NIČ – stránka
+     nenačítava Firebase.
+     ============================================================== -->
+
+<link rel="stylesheet" href="styles.css">
+<style>
+.pan-wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 56px; }
+.pan-hlavicka { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pan-spat { font-size: 14px; color: var(--accent-text); text-decoration: none; font-weight: 600; }
+.pan-spat:hover { text-decoration: underline; }
+.pan-wrap h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; color: var(--text); }
+.pan-intro { margin: 0 0 8px; font-size: 15px; color: var(--text); }
+.pan-howto { margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
+
+/* Farby tvarov: grafika, ktorá nesie význam, potrebuje 3 : 1 voči
+   pozadiu (WCAG 1.4.11). Tvary sa navyše líšia formou, nielen farbou. */
+.pan-shape { width: 100%; height: 100%; }
+.pan-shape--telo  { fill: var(--accent-text); }
+.pan-shape--cit   { fill: var(--honey-text); }
+.pan-shape--rozum { fill: var(--sage-strong); }
+
+.pan-doska {
+  display: grid;
+  grid-template-columns: repeat(5, 52px);
+  grid-template-rows: repeat(5, 52px);
+  grid-template-areas:
+    ".     .         hlava .         ."
+    "ldlan lruka     trup  pruka     pdlan"
+    ".     .         trup  .         ."
+    ".     lstehno   .     pstehno   ."
+    ".     lchodidlo .     pchodidlo .";
+  gap: 8px;
+  justify-content: center;
+  margin: 8px auto 14px;
+}
+.pan-slot--hlava     { grid-area: hlava; }
+.pan-slot--trup      { grid-area: trup; }
+.pan-slot--lruka     { grid-area: lruka; }
+.pan-slot--pruka     { grid-area: pruka; }
+.pan-slot--ldlan     { grid-area: ldlan; }
+.pan-slot--pdlan     { grid-area: pdlan; }
+.pan-slot--lstehno   { grid-area: lstehno; }
+.pan-slot--pstehno   { grid-area: pstehno; }
+.pan-slot--lchodidlo { grid-area: lchodidlo; }
+.pan-slot--pchodidlo { grid-area: pchodidlo; }
+
+.pan-slot {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; min-width: 44px; min-height: 44px; padding: 7px;
+  background: var(--surface); border: 1px dashed var(--muted); border-radius: 12px;
+  cursor: pointer; transition: transform .1s ease;
+}
+.pan-slot--trup { height: 100%; }
+.pan-slot.je-plny { border-style: solid; border-color: var(--card-border); box-shadow: var(--shadow); }
+.pan-slot:active { transform: scale(.94); }
+.pan-slot:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.pan-prazdny { font-size: 20px; line-height: 1; color: var(--accent-text); }
+
+.pan-pocitadlo { margin: 0 0 4px; font-size: 15px; font-weight: 600; text-align: center; color: var(--text); }
+.pan-legenda { margin: 0 0 6px; font-size: 13.5px; text-align: center; color: var(--muted); }
+
+.pan-btn {
+  display: block; width: 100%; min-height: 48px; margin: 18px 0 0; padding: 12px 20px;
+  font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--cta-from) 0%, var(--cta-mid) 52%, var(--cta-to) 100%);
+  border: 0; border-radius: 999px; box-shadow: 0 8px 22px var(--cta-shadow);
+}
+.pan-btn:disabled { cursor: default; opacity: .5; }
+.pan-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.pan-btn--tichy {
+  margin-top: 12px; font-weight: 600; color: var(--accent-text);
+  background: var(--surface); border: 1px solid var(--muted); box-shadow: none;
+}
+.pan-chyba { margin: 10px 0 0; font-size: 14px; text-align: center; color: var(--muted); }
+
+/* ---------- VÝSLEDOK ---------- */
+.pan-vysledok h2 { margin: 0 0 10px; font-size: 22px; color: var(--text); }
+.pan-legenda-vysl { margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: var(--text); }
+.pan-riadok { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: var(--text); font-size: 15px; }
+.pan-riadok__nazov { min-width: 70px; font-weight: 600; }
+.pan-riadok__pas { flex: 1; height: 12px; background: var(--surface); border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden; }
+.pan-riadok__pas span { display: block; height: 100%; border-radius: 999px; }
+.pan-riadok__pas .telo  { background: var(--accent-text); }
+.pan-riadok__pas .cit   { background: var(--honey-text); }
+.pan-riadok__pas .rozum { background: var(--sage-strong); }
+.pan-riadok__pocet { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.pan-text {
+  margin: 16px 0; padding: 14px 16px; font-size: 15.5px; line-height: 1.6; color: var(--text);
+  background: var(--surface); border: 1px solid var(--card-border);
+  border-left: 4px solid var(--terakota); border-radius: var(--radius);
+}
+.pan-pozn { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+
+@media (min-width: 560px) { .pan-wrap h1 { font-size: 30px; } }
+@media (max-width: 360px) {
+  .pan-doska { grid-template-columns: repeat(5, 46px); grid-template-rows: repeat(5, 46px); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+
+<body>
+<div class="pan-wrap">
+  <div class="pan-hlavicka">
+    <h1>△ Panáčik z tvarov</h1>
+    <a class="pan-spat" href="index.html">← Späť do akadémie</a>
+  </div>
+  <p class="pan-intro" id="intro"></p>
+
+  <div id="hra">
+    <p class="pan-howto" id="howto"></p>
+    <p class="pan-pocitadlo" id="pocitadlo" aria-live="polite"></p>
+    <p class="pan-legenda" id="legenda"></p>
+    <div class="pan-doska" id="doska" role="group" aria-label="Panáčik z desiatich dielikov"></div>
+    <button type="button" class="pan-btn" id="potvrdit" disabled>Vyhodnotiť</button>
+    <p class="pan-chyba" id="chyba"></p>
+  </div>
+
+  <div class="pan-vysledok" id="vysledok" hidden></div>
+</div>
+
+<script>
+/* Téma: rovnaký kľúč, do ktorého appka tému ukladá (core.js LS.THEME). */
+(function () {
+  try {
+    var t = localStorage.getItem('lex_theme') || localStorage.getItem('theme') || 'light';
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+})();
+</script>
+<script src="obsah/testy/panacik-data.js"></script>
+<script>
+'use strict';
+(function () {
+  var D = window.PANACIK_HRA;
+  if (!D) return;
+  var KLUC = 'panacik_dieliky';
+
+  function citaj(k)    { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function zapis(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function zmaz(k)     { try { localStorage.removeItem(k); } catch (e) {} }
+
+  var cyklus = D.shapes.map(function (s) { return s.id; });
+  var tvarPodlaId = {};
+  D.shapes.forEach(function (s) { tvarPodlaId[s.id] = s; });
+  var dieliky = {};   // { idMiesta: 'telo' | 'cit' | 'rozum' }
+
+  function plnych() { return Object.keys(dieliky).length; }
+
+  function pocty() {
+    var c = {};
+    cyklus.forEach(function (id) { c[id] = 0; });
+    Object.keys(dieliky).forEach(function (k) { c[dieliky[k]]++; });
+    return c;
+  }
+
+  function tvarSVG(id) {
+    if (!id) return '<span class="pan-prazdny" aria-hidden="true">+</span>';
+    var vnutro = {
+      telo:  '<polygon points="20,4 36,36 4,36"/>',
+      cit:   '<circle cx="20" cy="20" r="16"/>',
+      rozum: '<rect x="4" y="4" width="32" height="32" rx="4"/>'
+    }[id];
+    return '<svg class="pan-shape pan-shape--' + id + '" viewBox="0 0 40 40" aria-hidden="true">' + vnutro + '</svg>';
+  }
+
+  function vykresliDosku() {
+    document.getElementById('doska').innerHTML = D.slots.map(function (s) {
+      var cur = dieliky[s.id];
+      var stav = cur ? tvarPodlaId[cur].glyph + ' ' + tvarPodlaId[cur].label.toLowerCase() : 'prázdne';
+      return '<button type="button" class="pan-slot pan-slot--' + s.id + (cur ? ' je-plny' : '') + '"' +
+        ' data-miesto="' + s.id + '" aria-label="' + s.label + ': ' + stav + '">' + tvarSVG(cur) + '</button>';
+    }).join('');
+    var c = pocty();
+    document.getElementById('pocitadlo').textContent =
+      '△ ' + c.telo + ' · ○ ' + c.cit + ' · □ ' + c.rozum + '   (' + plnych() + '/' + D.slots.length + ')';
+    var hotovo = plnych() >= D.slots.length;
+    document.getElementById('potvrdit').disabled = !hotovo;
+    document.getElementById('chyba').textContent = hotovo ? '' :
+      'Vyhodnotiť sa dá, keď budú vyplnené všetky dieliky.';
+  }
+
+  function prepni(miesto) {
+    var cur = dieliky[miesto];
+    var i = cur ? cyklus.indexOf(cur) : -1;
+    dieliky[miesto] = cyklus[(i + 1) % cyklus.length];
+    vykresliDosku();
+    var btn = document.querySelector('[data-miesto="' + miesto + '"]');
+    if (btn) btn.focus();
+  }
+
+  /* Zložky od najsilnejšej; pri rovnakom počte rozhoduje poradie v dátach. */
+  function zoradene() {
+    var c = pocty();
+    return D.shapes
+      .map(function (s, i) { return { id: s.id, label: s.label, glyph: s.glyph, n: c[s.id], i: i }; })
+      .sort(function (a, b) { return b.n - a.n || a.i - b.i; });
+  }
+
+  function vykresliVysledok() {
+    var R = D.results;
+    var z = zoradene();
+    var vrch = z[0], spodok = z[z.length - 1];
+    var vrchy = z.filter(function (s) { return s.n === vrch.n; });
+    var spodky = z.filter(function (s) { return s.n === spodok.n; });
+    var text = vrchy.map(function (s) { return R.dominant[s.id]; }).join(' ');
+    /* Najslabšia zložka sa menuje LEN vtedy, keď je jediná. Archív Synced
+       pri remíze na spodku vybral jednu podľa poradia v dátach – teda
+       svojvoľne („Emócie sú dnes tichšie" pri rovnakom počte citu aj tela).
+       To by tvrdilo niečo, čo výsledok neukazuje. */
+    if (spodky.length === 1 && spodok.n < vrch.n) text += ' ' + R.lowest[spodok.id];
+
+    document.getElementById('hra').hidden = true;
+    var box = document.getElementById('vysledok');
+    box.hidden = false;
+    box.innerHTML =
+      '<h2>Z čoho sa práve skladáš</h2>' +
+      '<p class="pan-legenda-vysl">' + D.shapes.map(function (s) { return s.glyph + ' ' + s.long; }).join(' · ') + '</p>' +
+      z.map(function (s) {
+        return '<div class="pan-riadok">' +
+          '<span class="pan-riadok__nazov">' + s.glyph + ' ' + s.label + '</span>' +
+          '<span class="pan-riadok__pas" aria-hidden="true"><span class="' + s.id + '" style="width:' + (s.n * 10) + '%"></span></span>' +
+          '<span class="pan-riadok__pocet">' + s.n + ' z ' + D.slots.length + '</span>' +
+        '</div>';
+      }).join('') +
+      '<p class="pan-text">' + text + '</p>' +
+      '<p class="pan-pozn">' + R.note + '</p>' +
+      '<button type="button" class="pan-btn pan-btn--tichy" id="zmazat">Zmazať môj výsledok</button>';
+
+    document.getElementById('zmazat').addEventListener('click', function () {
+      zmaz(KLUC);
+      location.reload();
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------- ŠTART ---------- */
+  document.getElementById('intro').textContent = D.intro;
+  document.getElementById('howto').textContent = D.howto;
+  document.getElementById('legenda').textContent =
+    D.shapes.map(function (s) { return s.glyph + ' ' + s.label.toLowerCase(); }).join(' · ');
+
+  var ulozene = null;
+  try { ulozene = JSON.parse(citaj(KLUC) || 'null'); } catch (e) {}
+  var platne = ulozene && typeof ulozene === 'object' &&
+    D.slots.every(function (s) { return cyklus.indexOf(ulozene[s.id]) !== -1; });
+  if (platne) {
+    dieliky = ulozene;
+    vykresliVysledok();
+  } else {
+    vykresliDosku();
+  }
+
+  document.getElementById('doska').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-miesto]');
+    if (btn) prepni(btn.dataset.miesto);
+  });
+  document.getElementById('potvrdit').addEventListener('click', function () {
+    if (plnych() < D.slots.length) return;
+    zapis(KLUC, JSON.stringify(dieliky));
+    vykresliVysledok();
+  });
+})();
+</script>
+</body>
+</html>

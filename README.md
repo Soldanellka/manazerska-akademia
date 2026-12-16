@@ -102,6 +102,20 @@ vedome neriešime.
 Hodnota **Sex** zostáva v príbehu tak, ako ju autorka má na tréningu —
 pomenúva skutok. V Panáčikovi je tretia zložka **Telo**; rozdiel je zámerný.
 
+## Panáčik z tvarov
+
+Samostatná stránka `panacik.html`, obsah v `obsah/testy/panacik-data.js`.
+Cvičenie autorky z tréningov — **nie je to AI obsah**. Mechanika je z archívu
+Synced bez zmeny: 10 miest tela, klikaním sa cyklujú tri tvary, vyhodnotí sa
+prevaha a najslabšia zložka.
+
+Tretia zložka sa volá **Telo** (živočíšnosť, inštinkt, energia), nie „Sex"
+ako v archíve — trojica hlava, srdce, telo. Významy tvarov sa nemenia.
+
+Výsledok ostáva v prehliadači natrvalo (`panacik_dieliky`), s tlačidlom
+„Zmazať môj výsledok". **Na server nejde nič**, stránka nenačítava Firebase.
+Otvára sa aj odkazom `?test=panacik`.
+
 ## Ako pridať okruh
 
 Počet okruhov v oblasti je na troch miestach a musí sedieť:
