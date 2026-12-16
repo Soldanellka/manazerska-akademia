@@ -40,15 +40,15 @@ window.RT_TEST = {
     { id: 'rt3',  pole: 'odstup',     text: 'Aj v dobrom tíme potrebujem hodiny, keď ma nikto neruší — inak sa nesústredím.' },
     { id: 'rt4',  pole: 'zmena',      text: 'Keď sa práca priveľa opakuje, dusím sa — potrebujem novosť.' },
     { id: 'rt5',  pole: 'blizkost',   text: 'Keď je v tíme napätie, nedá mi pokoj, kým si to spolu nevyjasníme.' },
-    { id: 'rt6',  pole: 'odstup',     text: 'Problémy riešim najradšej sám(a); o pomoc si poviem až na koniec.' },
+    { id: 'rt6',  pole: 'odstup',     text: 'Problémy riešim najradšej bez pomoci; o pomoc si poviem až nakoniec.' },
     { id: 'rt7',  pole: 'kontinuita', text: 'Istota a stálosť mi dávajú väčší pokoj než vzrušenie z neznáma.' },
     { id: 'rt8',  pole: 'zmena',      text: 'Spontánne „poďme do toho hneď" ma nabíja viac než starostlivý plán.' },
     { id: 'rt9',  pole: 'blizkost',   text: 'O to, čo si myslím, sa podelím hneď — nenosím si to v sebe.' },
-    { id: 'rt10', pole: 'zmena',      text: 'Rád(a) skočím do nového projektu, aj keď netuším, ako dopadne.' },
+    { id: 'rt10', pole: 'zmena',      text: 'Do nového projektu skočím aj vtedy, keď netuším, ako dopadne.' },
     { id: 'rt11', pole: 'odstup',     text: 'Keď je okolo mňa priveľa ľudí a rozhovorov, potrebujem odstúpiť a nadýchnuť sa.' },
     { id: 'rt12', pole: 'kontinuita', text: 'Zabehnuté a overené mi vyhovuje viac než neustále niečo meniť.' },
     { id: 'rt13', pole: 'zmena',      text: 'Pevné pravidlá a stereotyp ma zväzujú — potrebujem voľnosť.' },
-    { id: 'rt14', pole: 'blizkost',   text: 'Keď pracujem dlho sám(a), chýba mi kontakt — potrebujem ľudí okolo seba.' },
+    { id: 'rt14', pole: 'blizkost',   text: 'Keď pracujem dlho v samote, chýba mi kontakt — potrebujem ľudí okolo seba.' },
     { id: 'rt15', pole: 'kontinuita', text: 'Náhle zmeny plánov ma vykoľaja — potrebujem predvídateľnosť.' },
     { id: 'rt16', pole: 'odstup',     text: 'Časť toho, čo si myslím, si nechávam pre seba aj pred blízkymi kolegami.' }
   ],
@@ -99,7 +99,6 @@ window.ARCHETYPES = {
   corners: {
     /* Blízkosť + Stálosť */
     BS: {
-      icon: 'mec',
       desc: 'Verné srdce tímu. Držíš slovo aj svojich ľudí — pri tebe má človek pocit istoty a zázemia.',
       growthEdge: 'Harmónia je tvoj dar — no niekedy pre pokoj prehltneš, čo ťa trápi, ' +
                   'a nazbiera sa to. Keď sa naučíš povedať svoje láskavo a včas, skôr než ' +
@@ -122,15 +121,14 @@ window.ARCHETYPES = {
       neutral: {
         name: 'Opora',
         img: null,
-        story: 'Si ten, na koho sa dá spoľahnúť. Nehrnieš sa dopredu, ale keď treba ' +
-               'pevný bod, nájdu ho pri tebe. Dohody s tebou platia a to tím upokojuje ' +
+        story: 'Dá sa na teba spoľahnúť. Nehrnieš sa dopredu, ale keď tím potrebuje ' +
+               'pevný bod, nájde ho pri tebe. Dohody s tebou platia a to upokojuje ' +
                'viac, než si možno myslíš.'
       }
     },
 
     /* Blízkosť + Zmena */
     BZ: {
-      icon: 'lutna',
       desc: 'Duša, čo spája a zapaľuje. Prinášaš nové obzory a robíš všedné dni ľahšími.',
       growthEdge: 'Cítiš veci naplno — a preto ťa kritika vie zasiahnuť viac, než dáš ' +
                   'najavo. Keď si spomenieš, že tvoja hodnota nestojí na cudzom hodnotení, ' +
@@ -153,17 +151,16 @@ window.ARCHETYPES = {
       neutral: {
         name: 'Iskra',
         img: null,
-        story: 'Prinášaš pohyb. Kde si ty, tam sa rozhovor pohne a nápad dostane ' +
-               'šancu. Tím pri tebe menej zamŕza a viac skúša.'
+        story: 'Prinášaš pohyb. Pri tebe sa rozhovor rozbehne a nápad dostane šancu — ' +
+               'tím menej zamŕza a viac skúša.'
       }
     },
 
     /* Odstup + Stálosť */
     OS: {
-      icon: 'hviezda',
-      desc: 'Majster(ka) tichého umenia. Ideš vlastnou hĺbkou, poctivo a sústredene — a to, čo vytvoríš, má váhu.',
+      desc: 'Tiché umenie hĺbky. Ideš vlastným tempom, poctivo a sústredene — a to, čo vytvoríš, má váhu.',
       growthEdge: 'Tvoja rozvaha je poklad — a niekedy druhí nevidia, čo sa v tichu deje, ' +
-                  'a zdáš sa im vzdialený(á). Keď z času na čas nahlas povieš, čo si ' +
+                  'a zdá sa im, že si ďaleko. Keď z času na čas nahlas povieš, čo si ' +
                   'všímaš, dáš tímu kus toho, čo v sebe nosíš. 🌱',
       m: {
         name: 'Alchymista',
@@ -189,8 +186,7 @@ window.ARCHETYPES = {
 
     /* Odstup + Zmena */
     OZ: {
-      icon: 'luk',
-      desc: 'Nebojácny(á) hľadač(ka) vlastnej cesty. Sloboda a odvaha sú tvoj kompas.',
+      desc: 'Odvaha ísť vlastnou cestou. Sloboda a objavovanie sú tvoj kompas.',
       growthEdge: 'Tvoja istota ťa ženie dopredu — a niekedy tak rýchlo, že tichší ľudia ' +
                   'nestihnú povedať svoje. Keď občas pribrzdíš a vypočuješ aj toho, kto ' +
                   'nekričí, tvoje vedenie získa väčšiu silu — pôjdu za tebou radi. 🌱',

@@ -135,6 +135,10 @@
   border: 1px solid var(--card-border); border-radius: 50%;
 }
 .kompas-portret__meno { margin: 0 0 4px; font-size: 19px; font-weight: 700; color: var(--text); }
+/* Neutrálna podoba: oba portréty kvadrantu vedľa seba, menšie (A1). */
+.kompas-dvojica { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; }
+.kompas-dvojica img { width: 50%; max-width: 110px; margin: 0; aspect-ratio: 1 / 1; object-fit: cover;
+  border: 1px solid var(--card-border); border-radius: 50%; }
 .kompas-ai { margin: 0; font-size: 12px; color: var(--muted); }
 
 .kompas-blok { margin: 0 0 16px; }
@@ -335,16 +339,30 @@ function kompasSVG(os1, os2) {
 /* ---------- VÝSLEDOK ---------- */
 var PODOBY = ['m', 'z', 'neutral'];
 
+/* Neutrálna podoba nemá vlastný portrét – vymyslená tretia postava by z
+   vlastnosti spravila ďalšiu nálepku. Namiesto prázdneho miesta (chyba
+   nahlásená po F1: výsledok bol bez obrázka, lebo neutrálna je prednastavená)
+   ukáže OBA portréty svojho kvadrantu vedľa seba, menšie. Je to pravdivé –
+   obe podoby patria tomu istému kútu – a po výbere mena zostane jeden väčší.
+   Popisok „Obrázok pripravila AI" je pri dvojici raz, nie dvakrát. */
 function vykresliPodobu(rohu, podoba) {
   var p = rohu[podoba];
   var box = document.getElementById('podoba');
   if (!box) return;
+  var obrazky = p.img
+    ? '<img src="' + esc(p.img) + '" alt="Archetyp ' + esc(p.name) + '">'
+    : '<div class="kompas-dvojica">' +
+        ['m', 'z'].map(function (k) {
+          return rohu[k].img
+            ? '<img src="' + esc(rohu[k].img) + '" alt="Archetyp ' + esc(rohu[k].name) + '">'
+            : '';
+        }).join('') +
+      '</div>';
+  box.className = 'kompas-portret' + (p.img ? '' : ' kompas-portret--dvojica');
   box.innerHTML =
-    (p.img
-      ? '<img src="' + esc(p.img) + '" alt="Archetyp ' + esc(p.name) + '">'
-      : '') +
+    obrazky +
     '<p class="kompas-portret__meno">' + esc(p.name) + '</p>' +
-    (p.img ? '<p class="kompas-ai">Obrázok pripravila AI</p>' : '') +
+    '<p class="kompas-ai">Obrázok pripravila AI</p>' +
     '<p class="kompas-blok" style="margin-top:10px"><span>' + esc(p.story) + '</span></p>';
   [].forEach.call(document.querySelectorAll('.kompas-chip'), function (b) {
     b.setAttribute('aria-pressed', String(b.dataset.podoba === podoba));
