@@ -258,7 +258,7 @@ async function vykresliTyzden() {
           <span class="hod-tyzden__pas" aria-hidden="true"><span style="width:${Math.round(p.pocet / max * 100)}%"></span></span>
           <span class="hod-tyzden__pocet">${p.pocet}</span>
         </div>`).join('') : ''}
-      <p class="hod-tyzden__pozn">Počíta sa len to, ktorú hodnotu dal kto na prvé miesto — anonymne, bez prezývky. Celé poradie zostáva len u teba.</p>
+      <p class="hod-tyzden__pozn">Počíta sa len to, ktorú hodnotu dal kto na prvé miesto — anonymne, bez prezývky. Celé poradie zostáva len u teba. Do hlasovania sa počíta tvoje prvé poradie v tomto týždni.</p>
       ${mojHlas ? '' : '<button type="button" class="hod-btn hod-btn--tichy" id="hlasujZnova">Započítať môj prvý hlas aj tento týždeň</button>'}`;
     const btn = document.getElementById('hlasujZnova');
     if (btn) btn.addEventListener('click', async () => {
