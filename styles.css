@@ -36,7 +36,51 @@
 }
 
 /* styles.css – púdrovo‑ružová + tmavá šedo‑modrá téma */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+/* ============================================================
+   D3a – PÍSMA SÚ V REPOZITÁRI (assets/fonts/), nie na Google CDN.
+   Načítanie z fonts.googleapis.com odosielalo IP adresu každého
+   návštevníka Googlu – v appke, ktorá o nikom nič neukladá, rozpor.
+   Inter = text, Playfair Display = veľké nadpisy (od 24 px), obe
+   variabilné, podmnožiny latin + latin-ext (bez latin-ext by nefungovali
+   ľ ĺ ŕ ô ď ť ň Ľ). Licencia SIL Open Font License 1.1 – viď
+   assets/fonts/README.md.
+   Predtým tu bol @import Interu – ZA pravidlami, teda neplatný a ticho
+   ignorovaný; Inter sa ťahal len cez <link> v index.html. Lora, ktorú
+   CSS používalo na nadpisy, sa nenačítavala nikde okrem bifľovačky,
+   takže nadpisy padali na Georgiu.
+============================================================ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('assets/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('assets/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('assets/fonts/playfair-display-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('assets/fonts/playfair-display-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
   --bg: #FAF6F1;
@@ -48,8 +92,36 @@
   --success: #16a34a;
   --danger: #ef4444;
   --card-border: rgba(16,16,16,0.04);
-  --shadow: 0 6px 18px rgba(16,16,16,0.06);
   --radius: 12px;
+
+  /* ── D3a: písmo ── */
+  --font-text: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Playfair LEN na veľké nadpisy (24 px a viac) – má tenké ťahy a pod
+     20 px sa na svetlom pozadí stráca. Pod touto hranicou --font-text. */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+
+  /* ── D3a: rohy ── --radius (12 px) ZOSTÁVA, visí na ňom ~98 miest */
+  --radius-xs: 8px;      /* štítky, čipy */
+  --radius-m: 18px;      /* karty */
+  --radius-l: 26px;      /* dlaždice, modálne okná */
+  --radius-pill: 999px;
+
+  /* ── D3a: tiene – dvojvrstvové, tónované do farby textu, nie čierne ── */
+  --shadow-s: 0 1px 2px rgba(43,42,51,.04), 0 2px 8px rgba(43,42,51,.05);
+  --shadow-m: 0 2px 4px rgba(43,42,51,.04), 0 10px 24px rgba(43,42,51,.07);
+  --shadow-l: 0 4px 8px rgba(43,42,51,.05), 0 24px 48px rgba(43,42,51,.10);
+  /* --shadow ostáva ako alias, nech sa nerozbije nič, čo ho používa */
+  --shadow: var(--shadow-m);
+
+  /* ── D3a: sklo (použije sa v D3b, len tam, kde za ním nie je text) ── */
+  --glass-bg: rgba(255,255,255,.62);
+  --glass-border: rgba(255,255,255,.55);
+  --glass-blur: 14px;
+
+  /* ── D3a: pohyb ── */
+  --ease: cubic-bezier(.22,1,.36,1);
+  --dur-fast: 140ms;
+  --dur: 200ms;
   --text: #2B2A33;
   --glass: rgba(243,221,211,0.35);
   /* prstenec zvýraznenej akcie (Štátnicová sieň) – odvodený z --accent-3 */
@@ -83,7 +155,13 @@
   --success: #16a34a;
   --danger: #ef4444;
   --card-border: rgba(255,255,255,0.04);
-  --shadow: 0 8px 28px rgba(10,8,12,0.6);
+  /* D3a: v tmavej téme tiene silnejšie a rozmazanejšie, sklo tmavé */
+  --shadow-s: 0 1px 2px rgba(10,8,12,.30), 0 4px 12px rgba(10,8,12,.35);
+  --shadow-m: 0 2px 6px rgba(10,8,12,.35), 0 14px 32px rgba(10,8,12,.45);
+  --shadow-l: 0 6px 12px rgba(10,8,12,.40), 0 28px 56px rgba(10,8,12,.55);
+  --shadow: var(--shadow-m);
+  --glass-bg: rgba(43,42,51,.55);
+  --glass-border: rgba(255,255,255,.08);
   --text: #F3EDE6;
   --glass: rgba(70,45,38,0.28);
   /* v tmavej téme je paleta modrá – prstenec odvodený z --accent-1 */
@@ -121,7 +199,7 @@ html, body {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  font-family: var(--font-text);
   background: linear-gradient(180deg, var(--bg) 0%, rgba(255,255,255,0.02) 100%);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -624,10 +702,11 @@ body {
 .card {
   background: var(--surface);
   border-radius: var(--radius);
-  padding: 16px;
+  /* D3a: o stupeň viac vzduchu (16 → 20) a medzera medzi kartami 18 */
+  padding: 20px;
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow);
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 
@@ -1173,7 +1252,8 @@ body {
   }
 
   .card {
-    padding: 12px;
+    /* D3a: o stupeň viac vzduchu aj na mobile (12 → 16) */
+    padding: 16px;
   }
 }
 
@@ -2648,7 +2728,7 @@ body {
 
 /* Kartička s otázkou – serifové písmo, jemne kurzíva */
 .memory-card-q {
-  font-family: 'Lora', Georgia, serif;
+  font-family: var(--font-text);
   font-style: italic;
   font-size: 12.5px;
   color: var(--muted, #7b6f78);
@@ -2799,7 +2879,7 @@ body {
 }
 
 .case-title {
-  font-family: 'Lora', Georgia, serif;
+  font-family: var(--font-text);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
@@ -2821,7 +2901,7 @@ body {
 
 /* Scenár – úvodný popis situácie */
 .case-scenario {
-  font-family: 'Lora', Georgia, serif;
+  font-family: var(--font-text);
   font-style: italic;
   font-size: 13.5px;
   line-height: 1.65;
@@ -2961,7 +3041,7 @@ body {
 
 .game-panel-header h3 {
   margin: 0;
-  font-family: 'Lora', Georgia, serif;
+  font-family: var(--font-text);
   font-size: 17px;
   font-weight: 600;
 }
@@ -3263,7 +3343,7 @@ body {
   display: flex; justify-content: space-between; align-items: center;
   margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
 }
-.statnice-title { font-family: 'Lora', serif; font-weight: 700; font-size: 18px; }
+.statnice-title { font-family: var(--font-text); font-weight: 700; font-size: 18px; }
 .statnice-close-btn { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
 
 .statnice-commission {
@@ -3292,7 +3372,7 @@ body {
 }
 
 .statnice-timer {
-  text-align: center; font-family: 'Lora', serif; font-size: 32px; font-weight: 700;
+  text-align: center; font-family: var(--font-display); font-size: 32px; font-weight: 700;
   margin-bottom: 14px;
 }
 .statnice-topics { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
@@ -3312,7 +3392,7 @@ body {
 .statnice-ready-btn { width: 100%; padding: 12px; font-weight: 700; }
 
 .statnice-question-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin-bottom: 6px; }
-.statnice-current-question { font-family: 'Lora', serif; font-size: 18px; font-weight: 700; line-height: 1.4; margin-bottom: 10px; }
+.statnice-current-question { font-family: var(--font-text); font-size: 18px; font-weight: 700; line-height: 1.4; margin-bottom: 10px; }
 
 .statnice-answer-input {
   width: 100%; min-height: 120px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
@@ -3363,7 +3443,7 @@ body {
 }
 
 .statnice-grade {
-  text-align: center; font-family: 'Lora', serif; font-size: 28px; font-weight: 700;
+  text-align: center; font-family: var(--font-display); font-size: 28px; font-weight: 700;
   margin-bottom: 16px;
 }
 .statnice-fb-section { margin-bottom: 14px; }
@@ -3573,6 +3653,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+
+/* D3a: Playfair Display len na veľké nadpisy (24 px a viac). Na hlavnej
+   stránke je taký jediný – nadpis výberu oblasti. Ostatné nadpisy majú
+   18,7 px a logo 18 px, tie ostávajú na Interi (pod 20 px Playfair
+   so svojimi tenkými ťahmi na svetlom pozadí stráca). */
+#quizTitle { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.005em; }
 
 /* fáza D – tmavá téma: logo svetlejším terakotovým gradientom */
 :root[data-theme="dark"] .logo-text {
