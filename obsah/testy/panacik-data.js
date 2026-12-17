@@ -53,11 +53,22 @@ window.PANACIK_HRA = {
       cit:   'Ideš srdcom — blízkosť a emócie sú pre teba kompas.',
       telo:  'Ideš telom — energia a inštinkt ťa poháňajú.'
     },
+    /* Remíza na vrchu dvoch zložiek: jedna veta o rovnováhe, nie dve
+       samostatné „Ideš…", ktoré by zneli ako dve tvrdenia. Kľúč je v poradí
+       zložiek zo shapes (telo, cit, rozum). Trojitá remíza pri 10 dielikoch
+       nastať nemôže. */
+    dominantTie: {
+      'telo+cit':   'Telo a srdce ti vedú dnes spoločne — ideš podľa toho, čo cítiš a čo ťa ťahá.',
+      'telo+rozum': 'Telo a hlava ti idú dnes spolu — čo premyslíš, to aj hneď rozbehneš.',
+      'cit+rozum':  'Srdce a hlava ti idú dnes rovnako nahlas — rozmýšľaš aj cítiš a ani jedno nepreváži.'
+    },
     lowest: {
       rozum: 'Rozum je dnes v úzadí — rozhoduješ viac citom a telom, a aj to je cesta.',
       cit:   'Emócie sú dnes tichšie — čo neznamená, že tam nie sú.',
       telo:  'Telo je dnes v úzadí — energia sa práve sústreďuje inde.'
     },
+    /* Remíza na spodku – najslabšia zložka sa nemenuje, tak aspoň povie prečo. */
+    lowestTie: 'Zvyšné dve zložky máš dnes blízko seba — ani jedna nie je výrazne v úzadí.',
     note: 'Nie je to lepšie ani horšie. Ideálna nie je prevaha jednej zložky, ale pomer, ' +
           'ktorý sedí práve tebe — a ten sa v rôznych obdobiach mení. 💛'
   }

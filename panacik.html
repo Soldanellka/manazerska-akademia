@@ -221,7 +221,21 @@
     var vrch = z[0], spodok = z[z.length - 1];
     var vrchy = z.filter(function (s) { return s.n === vrch.n; });
     var spodky = z.filter(function (s) { return s.n === spodok.n; });
-    var text = vrchy.map(function (s) { return R.dominant[s.id]; }).join(' ');
+    /* Remíza dvoch na vrchu = jedna veta o rovnováhe (dominantTie), nie dve
+       samostatné „Ideš…". Kľúč sa skladá v poradí zložiek zo shapes. */
+    var text;
+    if (vrchy.length === 2) {
+      var kluc = cyklus.filter(function (id) {
+        return vrchy.some(function (v) { return v.id === id; });
+      }).join('+');
+      text = (R.dominantTie && R.dominantTie[kluc]) ||
+        vrchy.map(function (s) { return R.dominant[s.id]; }).join(' ');
+    } else {
+      text = vrchy.map(function (s) { return R.dominant[s.id]; }).join(' ');
+    }
+    /* Remíza dvoch na spodku: najslabšia sa nemenuje (viď nižšie), tak aspoň
+       jedna veta, nech výsledok neostane s jedinou vetou. */
+    if (spodky.length === 2 && vrchy.length === 1 && R.lowestTie) text += ' ' + R.lowestTie;
     /* Najslabšia zložka sa menuje LEN vtedy, keď je jediná. Archív Synced
        pri remíze na spodku vybral jednu podľa poradia v dátach – teda
        svojvoľne („Emócie sú dnes tichšie" pri rovnakom počte citu aj tela).
