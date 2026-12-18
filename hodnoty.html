@@ -8,8 +8,8 @@
 <!-- ==============================================================
      REBRÍČEK HODNÔT – samostatná stránka (F2, 2026-12-16)
      --------------------------------------------------------------
-     Cvičenie autorky (Mgr. Júlia Pluhárová) z tréningov komunikácie;
-     podrobnosti o pôvode v obsah/testy/hodnoty-data.js. Mechanika
+     Cvičenie autorky z tréningov komunikácie (bez uvedenia a podpisu na stránke –
+     autorstvo ukáže neskôr pečať 🎓); pôvod v obsah/testy/hodnoty-data.js. Mechanika
      (zoradenie piatich kariet šípkami) je prevzatá z archívu Synced
      (createRankingGame), obsah aj vzhľad sú naše.
 
@@ -38,14 +38,6 @@
 .hod-spat:hover { text-decoration: underline; }
 .hod-wrap h1 { margin: 0 0 14px; font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--text); }
 
-/* Uvedenie v prvej osobe autorky */
-.hod-uvod {
-  margin: 0 0 20px; padding: 14px 16px; color: var(--text);
-  background: var(--surface); border: 1px solid var(--card-border);
-  border-left: 4px solid var(--sage-strong); border-radius: var(--radius);
-}
-.hod-uvod p { margin: 0 0 6px; font-size: 15px; line-height: 1.6; font-style: italic; }
-.hod-uvod__podpis { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); font-style: normal; }
 
 .hod-pribeh { margin: 0 0 18px; }
 .hod-pribeh p { margin: 0 0 10px; font-size: 16px; line-height: 1.65; color: var(--text); }
@@ -121,8 +113,6 @@
     <a class="hod-spat" href="index.html">← Späť do akadémie</a>
   </div>
 
-  <div class="hod-uvod" id="uvod"></div>
-
   <div id="hra">
     <div class="hod-pribeh" id="pribeh"></div>
     <p class="hod-otazka" id="otazka"></p>
@@ -174,8 +164,6 @@ function isoTyzden(datum = new Date()) {
 
 /* ---------- HRA ---------- */
 function vykresliUvod() {
-  document.getElementById('uvod').innerHTML =
-    `<p>${esc(D.uvod)}</p><p class="hod-uvod__podpis">— ${esc(D.uvodPodpis)}</p>`;
   /* Zvýraznia sa aj skloňované tvary (Radoma, Eduardovi) – meno plus
      písmená, ktoré naň nadväzujú. */
   const mena = D.characters.map(c => c.name);

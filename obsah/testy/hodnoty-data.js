@@ -33,12 +33,9 @@
 ============================================================ */
 
 window.HODNOTY_HRA = {
-  /* Rámcovanie v prvej osobe autorky – vysvetľuje, prečo je
-     v manažérskej akadémii príbeh, ktorý nie je o práci. */
-  uvod: 'Toto cvičenie používam na tréningoch komunikácie. Príbeh zámerne nie je ' +
-        'z práce — práve preto, že v ňom nikto neobhajuje svoju profesionálnu rolu ' +
-        'a hodnoty je vidieť nahé. To, čo sa na ňom ukáže, platí aj na porade.',
-  uvodPodpis: 'Júlia Pluhárová',
+  /* Stránka začína rovno príbehom. Uvedenie v prvej osobe autorky aj jej
+     podpis sú zrušené (2026-12-18) – autorstvo sa na stránke ukáže neskôr
+     cez profil garanta a pečať 🎓. */
 
   /* Príbeh po odsekoch; mená postáv sa na stránke zvýraznia. */
   story: [
